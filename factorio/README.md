@@ -14,11 +14,12 @@ The image tag *is* the game version:
 |---|---|---|
 | Stable channel | `stable` | default; follows Factorio stable |
 | Experimental channel | `latest` | newest experimental builds |
-| 2.0.77 (pinned) | `stable-2.0.77` | freeze the game version entirely |
+| 2.1.25 (pinned) | `stable-2.1.25` | freeze the game version at the current stable |
+| 2.0.77 (pinned) | `stable-2.0.77` | stay on Factorio 2.0 |
 
 Each entry keeps its own mods volume, so channel switches never mix mod
-sets. The pinned entry carries `gameVersion: "2.0"`, which filters the mod
-portal browser to compatible mods; the moving channels show the full portal.
+sets. The 2.0.77 entry carries `gameVersion: "2.0"`, which filters the mod
+portal browser to compatible mods; the other entries show the full portal.
 
 ## Server settings
 
