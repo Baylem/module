@@ -29,6 +29,9 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Fallback when the repository blocks Actions from opening PRs; see the
+  # last step.
+  issues: write
 
 jobs:
   refresh:
@@ -108,5 +111,27 @@ jobs:
             cat /tmp/validate.log 2>/dev/null || echo "(validator did not run)"
             echo '```'
           } > /tmp/body.md
-          gh pr create --title "chore: refresh module image pins" \
-            --body-file /tmp/body.md --base master --head "$BRANCH"
+          # Creating the PR needs the repository setting "Allow GitHub Actions
+          # to create and approve pull requests" (Settings > Actions >
+          # General). With it off, createPullRequest is refused even though
+          # the branch pushed fine, so the refresh would sit on an orphaned
+          # branch and only show up as a red run nobody watches. Fall back to
+          # an issue linking the branch, so the refresh still reaches a human.
+          if gh pr create --title "chore: refresh module image pins" \
+              --body-file /tmp/body.md --base master --head "$BRANCH"; then
+            exit 0
+          fi
+          COMPARE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/master...$BRANCH?expand=1"
+          {
+            echo "GitHub Actions could not open the pin-refresh PR: this repository"
+            echo "does not allow Actions to create pull requests (Settings > Actions >"
+            echo "General > \"Allow GitHub Actions to create and approve pull requests\")."
+            echo
+            echo "The refreshed pins are on \`$BRANCH\`. **[Open the PR from the branch]($COMPARE)**,"
+            echo "or enable that setting and re-run the workflow."
+            echo
+            cat /tmp/body.md
+          } > /tmp/issue.md
+          gh issue create --title "Image pin refresh ready: $BRANCH" \
+            --body-file /tmp/issue.md
+          echo "::warning::Actions may not open PRs here; filed an issue linking $BRANCH instead."
