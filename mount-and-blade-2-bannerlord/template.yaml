@@ -16,7 +16,7 @@ metadata:
 spec:
   displayName: "Mount & Blade II: Bannerlord"
   game: mount-and-blade-2-bannerlord
-  version: 1.1.1
+  version: 1.1.2
   requiredNodeArchitecture: amd64
   categories: [Action, RPG, Medieval, Multiplayer]
   accentColor: "#b45309"
@@ -25,7 +25,7 @@ spec:
     skirmish, battle, and siege match hosting. Interactive console connects
     via container PTY stdin/stdout.
 
-  image: ghcr.io/gameplanepanel/gameplane/mount-and-blade-2-bannerlord:latest@sha256:ac4796548429fce3bf1990839b75002f08ee8d6c11260bc4a26329f5a7d93717
+  image: ghcr.io/gameplanepanel/gameplane/mount-and-blade-2-bannerlord:latest@sha256:58b06ecf28527ee1891f79b159cfb5a73ea4ea62e48e7beda76d83c7c95fecf9
 
   security:
     runAsUser: 10000

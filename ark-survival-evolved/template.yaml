@@ -20,7 +20,7 @@ metadata:
 spec:
   displayName: "ARK: Survival Evolved"
   game: ark-survival-evolved
-  version: 2.0.2
+  version: 2.0.3
   requiredNodeArchitecture: amd64
   categories: [Survival, Open World, Multiplayer, Dinosaurs]
   accentColor: "#00b2e2"
@@ -32,12 +32,12 @@ spec:
     `/app/server`, or 1.0 saved data into `/app/server/ShooterGame/Saved`.
     Move cluster transfers to `/cluster`. Old data in either layout blocks startup.
 
-  image: hermsi/ark-server:latest@sha256:ce291990613e76f7019be31b96fe247188ce4957724c913c0e30097042c44bf5
+  image: hermsi/ark-server:latest@sha256:e24e736441beea439fc6858d3f927b9da061c1c8a82d084f626b7bc98c7ba076
 
   versions:
     - id: latest
       displayName: "Latest"
-      image: hermsi/ark-server:latest-1794213856@sha256:ce291990613e76f7019be31b96fe247188ce4957724c913c0e30097042c44bf5
+      image: hermsi/ark-server:latest-1797265516@sha256:e24e736441beea439fc6858d3f927b9da061c1c8a82d084f626b7bc98c7ba076
       default: true
 
   # The vendor entrypoint can install a new world before an admin notices the
