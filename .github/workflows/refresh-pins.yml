@@ -18,10 +18,13 @@ name: refresh image pins
 on:
   workflow_dispatch:
   schedule:
-    # 04:00 UTC on the 1st of each month. Monthly rather than nightly: these
-    # are game-server images, and a PR nobody has time to review is worse than
-    # no PR at all.
-    - cron: "0 4 1 * *"
+    # 04:00 UTC every Monday. Weekly, not monthly: some games only let
+    # players join a server on exactly their client's version (Factorio), and
+    # clients auto-update, so a month-old pin can leave new servers
+    # unjoinable for weeks. Not nightly either: these are game-server images,
+    # and a PR nobody has time to review is worse than no PR at all. A week
+    # with no digest movement opens nothing (see "Check for changes").
+    - cron: "0 4 * * 1"
 
 permissions:
   contents: write
