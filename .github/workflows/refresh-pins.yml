@@ -101,6 +101,12 @@ jobs:
         # 3. Neither: an issue linking the pushed branch (below).
         run: |
           BRANCH="chore/refresh-image-pins-$(date -u +%Y%m%d)"
+          # A second run on the same day (a manual re-run, or a leftover
+          # branch nobody deleted) would be refused with "fetch first". Never
+          # overwrite that branch: it may back an open PR. Add the time instead.
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            BRANCH="$BRANCH-$(date -u +%H%M%S)"
+          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
