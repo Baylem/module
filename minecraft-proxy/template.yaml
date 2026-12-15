@@ -8,7 +8,7 @@ metadata:
 spec:
   displayName: Minecraft Proxy
   game: minecraft-proxy
-  version: 1.1.0
+  version: 1.1.1
   categories: [Sandbox, Modded]
   accentColor: "#36988e"
   description: |
@@ -16,18 +16,18 @@ spec:
     Waterfall, or BungeeCord. Set the first lobby address in the wizard and
     manage routing in Files. Each proxy type has its own plugin volume.
 
-  image: itzg/mc-proxy:2026.11.1-java25@sha256:8efdaa9d990f4c509f21b7ced003dd959060777784422fd72fdd537d613c1813
+  image: itzg/mc-proxy:2026.12.0-java25@sha256:6df56c0442cbc1a6dc9c499ea75222b9c286cea2031771642c9548a296a03746
   versions:
     - id: velocity
       displayName: Velocity
-      image: itzg/mc-proxy:2026.11.1-java25@sha256:8efdaa9d990f4c509f21b7ced003dd959060777784422fd72fdd537d613c1813
+      image: itzg/mc-proxy:2026.12.0-java25@sha256:6df56c0442cbc1a6dc9c499ea75222b9c286cea2031771642c9548a296a03746
       default: true
       loader: velocity
       env:
         - { name: TYPE, value: VELOCITY }
     - id: waterfall
       displayName: Waterfall
-      image: itzg/mc-proxy:2026.11.1-java25@sha256:8efdaa9d990f4c509f21b7ced003dd959060777784422fd72fdd537d613c1813
+      image: itzg/mc-proxy:2026.12.0-java25@sha256:6df56c0442cbc1a6dc9c499ea75222b9c286cea2031771642c9548a296a03746
       loader: waterfall
       env:
         - { name: TYPE, value: WATERFALL }
@@ -35,7 +35,7 @@ spec:
         - { name: WATERFALL_BUILD_ID, value: "615" }
     - id: bungeecord
       displayName: BungeeCord
-      image: itzg/mc-proxy:2026.11.1-java25@sha256:8efdaa9d990f4c509f21b7ced003dd959060777784422fd72fdd537d613c1813
+      image: itzg/mc-proxy:2026.12.0-java25@sha256:6df56c0442cbc1a6dc9c499ea75222b9c286cea2031771642c9548a296a03746
       loader: bungeecord
       env:
         - { name: TYPE, value: BUNGEECORD }

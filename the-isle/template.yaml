@@ -16,7 +16,7 @@ metadata:
 spec:
   displayName: The Isle
   game: the-isle
-  version: 1.1.1
+  version: 1.1.2
   requiredNodeArchitecture: amd64
   categories: [Survival, Dinosaurs, Open World, Multiplayer]
   accentColor: "#22543d"
@@ -26,12 +26,12 @@ spec:
     the game is installed on the `/data` volume, and saves and server configurations
     persist under `/data/TheIsle/Saved`.
 
-  image: ghcr.io/gameplanepanel/gameplane/the-isle:latest@sha256:229ec85c92f8f722beb0b7c735cfdb5dbe40e6782d537a6c56b32c6baa57d5a8
+  image: ghcr.io/gameplanepanel/gameplane/the-isle:latest@sha256:cf1ec7cbf8aa1827c214668a3fe38b8502c0ab2a57060eda92d1497465488cb6
 
   versions:
     - id: evrima
       displayName: "The Isle (Evrima / UE)"
-      image: ghcr.io/gameplanepanel/gameplane/the-isle:latest@sha256:229ec85c92f8f722beb0b7c735cfdb5dbe40e6782d537a6c56b32c6baa57d5a8
+      image: ghcr.io/gameplanepanel/gameplane/the-isle:latest@sha256:cf1ec7cbf8aa1827c214668a3fe38b8502c0ab2a57060eda92d1497465488cb6
       default: true
 
   security:

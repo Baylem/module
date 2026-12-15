@@ -119,4 +119,4 @@ The image digest pins the launcher and Java 25 runtime. The launcher resolves
 and downloads the selected proxy and RCON plugin from upstream. Velocity and
 BungeeCord build selection can change independently of the image digest.
 Check upstream availability and client, backend, and plugin compatibility
-before switching types. [itzg/mc-proxy documentation](https://github.com/itzg/docker-mc-proxy/tree/2026.11.1)
+before switching types. [itzg/mc-proxy documentation](https://github.com/itzg/docker-mc-proxy/tree/2026.12.0)

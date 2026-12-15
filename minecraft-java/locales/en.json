@@ -607,6 +607,18 @@
     "defaultMessage": "26.3 · Vanilla",
     "description": "Label of game version 26.3-vanilla in the version picker (template.yaml spec.versions)"
   },
+  "versions.26~14-fabric.displayName": {
+    "defaultMessage": "26.4 · Fabric",
+    "description": "Label of game version 26.4-fabric in the version picker (template.yaml spec.versions)"
+  },
+  "versions.26~14-forge.displayName": {
+    "defaultMessage": "26.4 · Forge",
+    "description": "Label of game version 26.4-forge in the version picker (template.yaml spec.versions)"
+  },
+  "versions.26~14-vanilla.displayName": {
+    "defaultMessage": "26.4 · Vanilla",
+    "description": "Label of game version 26.4-vanilla in the version picker (template.yaml spec.versions)"
+  },
   "versions.latest-fabric.displayName": {
     "defaultMessage": "Latest · Fabric",
     "description": "Label of game version latest-fabric in the version picker (template.yaml spec.versions)"

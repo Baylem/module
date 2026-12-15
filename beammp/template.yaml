@@ -16,7 +16,7 @@ metadata:
 spec:
   displayName: BeamMP
   game: beammp
-  version: 1.0.0
+  version: 1.0.1
   categories: [Simulation, Driving, Physics, Multiplayer]
   accentColor: "#f97316"
   description: |
@@ -24,7 +24,7 @@ spec:
     Interactive console connects via container PTY stdin/stdout. Mods and
     custom vehicle/map packages install into the Resources directory.
 
-  image: ghcr.io/gameplanepanel/gameplane/beammp:latest@sha256:4c4ffee19ca8013cacbbdf8e65e0fe09109ab99c8607313daa4f688bab8b9391
+  image: ghcr.io/gameplanepanel/gameplane/beammp:latest@sha256:161d8db7e4e2ae15ab1eda8a4ae7e67c5edfa51a5cf0558a2eb146465b16b7b0
 
   env:
     - name: HOME
