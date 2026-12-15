@@ -105,6 +105,7 @@ spec:
       displayName: "2.1.25 (pinned stable)"
       image: factoriotools/factorio:stable-2.1.25@sha256:edf9f40a4b5fbd549a577448ad4fc9f44a0b0c01087bfd090a327ab9e8b08384
       loader: native
+      gameVersion: "2.1"
     - id: stable-2-0-77
       displayName: "2.0.77 (pinned stable)"
       image: factoriotools/factorio:stable-2.0.77@sha256:312341f29987b5a6b11f00ba8240192f7564936af9913384d13f7f4c535708ef
