@@ -39,6 +39,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The token the refresh branch is pushed with. PIN_REFRESH_PAT (a
+          # fine-grained token on this repository with Contents, Pull requests
+          # and Issues read/write) makes the push and the PR count as a person's,
+          # so `validate modules` runs on the PR by itself. Without it the
+          # default GITHUB_TOKEN is used; see "Open a pull request".
+          token: ${{ secrets.PIN_REFRESH_PAT || github.token }}
 
       - uses: actions/setup-python@v7
         with:
@@ -81,12 +88,17 @@ jobs:
       - name: Open a pull request
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # NOTE: a PR opened with the default GITHUB_TOKEN does not itself
-        # trigger other workflows, so `validate modules` will not run on it
-        # automatically. The validator output is attached to the PR body
-        # above; close and reopen the PR (or push an empty commit) to get a
-        # real CI run before merging.
+          GH_TOKEN: ${{ secrets.PIN_REFRESH_PAT || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.PIN_REFRESH_PAT != '' }}
+        # Who opens the PR, in order:
+        # 1. PIN_REFRESH_PAT, when the secret is set: the PR opens and CI runs
+        #    on it like on any person's PR.
+        # 2. The default GITHUB_TOKEN, once "Allow GitHub Actions to create and
+        #    approve pull requests" is on (Settings > Actions > General). A PR
+        #    opened this way does not trigger other workflows, so `validate
+        #    modules` does not run on it until someone pushes to the branch;
+        #    the validator output is in the PR body.
+        # 3. Neither: an issue linking the pushed branch (below).
         run: |
           BRANCH="chore/refresh-image-pins-$(date -u +%Y%m%d)"
           git config user.name  "github-actions[bot]"
@@ -121,14 +133,21 @@ jobs:
               --body-file /tmp/body.md --base master --head "$BRANCH"; then
             exit 0
           fi
+          if [ "$HAS_PAT" = "true" ]; then
+            # The PAT was refused for another reason (expired, wrong scope):
+            # the issue below still reaches a human, but say which token.
+            echo "::warning::PIN_REFRESH_PAT could not open the PR; check its expiry and its Pull requests permission."
+          fi
           COMPARE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/master...$BRANCH?expand=1"
           {
-            echo "GitHub Actions could not open the pin-refresh PR: this repository"
-            echo "does not allow Actions to create pull requests (Settings > Actions >"
-            echo "General > \"Allow GitHub Actions to create and approve pull requests\")."
+            echo "GitHub Actions could not open the pin-refresh PR. Either set the"
+            echo "\`PIN_REFRESH_PAT\` secret (fine-grained token on this repository with"
+            echo "Contents, Pull requests and Issues read/write), or allow Actions to create pull"
+            echo "requests (Settings > Actions > General > \"Allow GitHub Actions to create"
+            echo "and approve pull requests\")."
             echo
             echo "The refreshed pins are on \`$BRANCH\`. **[Open the PR from the branch]($COMPARE)**,"
-            echo "or enable that setting and re-run the workflow."
+            echo "or fix one of the above and re-run the workflow."
             echo
             cat /tmp/body.md
           } > /tmp/issue.md
