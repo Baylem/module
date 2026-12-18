@@ -1112,6 +1112,11 @@ LAYOUT_ENFORCED_MODULES = {
     "ark-survival-evolved",
     "arma-reforger",
     "squad",
+    "enshrouded",
+    "minecraft-java",
+    "minecraft-proxy",
+    "nuclear-option",
+    "v-rising",
 }
 
 
@@ -1119,8 +1124,9 @@ def rule_directory_layout(module_dir: Path) -> list[Finding]:
     """Ensure required metadata, documentation, and samples are present.
 
     Fires at ERROR severity when README.md, specs.md, or a non-empty samples/
-    directory is missing. Scoped to the 25 top-Steam modules or any module
-    with a .layout-enforced marker file.
+    directory is missing. Scoped to every official module listed in
+    LAYOUT_ENFORCED_MODULES (add a new module there) or any module with a
+    .layout-enforced marker file.
     """
     if module_dir.name not in LAYOUT_ENFORCED_MODULES and not (module_dir / ".layout-enforced").exists():
         return []
@@ -1188,11 +1194,14 @@ def validate_module(spec: dict, cache: dict[str, dict], module_dir: Path | None 
         if module_yaml_path.exists():
             try:
                 module_doc = yaml.safe_load(module_yaml_path.read_text())
-                module_version = (module_doc or {}).get("version")
+            except yaml.YAMLError as exc:
+                findings.append(
+                    Finding(ERROR, "module-yaml-unparseable", f"could not parse module.yaml: {exc}")
+                )
+            else:
+                module_version = (module_doc or {}).get("version") if isinstance(module_doc, dict) else None
                 template_path = module_dir / "template.yaml"
                 findings += rule_template_version_matches_module(spec, module_version, template_path)
-            except yaml.YAMLError:
-                pass  # module.yaml parse error already reported elsewhere if relevant
 
     return findings
 
@@ -1323,6 +1332,44 @@ def find_gp_module_bin(root: Path) -> str | None:
     return None
 
 
+def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str, list[Finding]], str | None]:
+    """Run `gp-module validate --json` and map its findings per module.
+
+    gp-module exits non-zero whenever a module has an ERROR finding, so the
+    exit code alone means nothing; what matters is whether it produced its
+    JSON report. No report (it crashed, or printed something else) is returned
+    as an error string, so the run fails instead of silently losing every
+    offline check.
+    """
+    try:
+        res = subprocess.run(
+            [gp_bin, "validate", "--json"] + [str(d) for d in module_dirs],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        return {}, f"could not run {gp_bin}: {exc}"
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        tail = (res.stderr or res.stdout).strip()[-500:] or "(no output)"
+        return {}, f"gp-module validate (exit {res.returncode}) produced no JSON report: {tail}"
+    if not isinstance(data, dict):
+        return {}, "gp-module validate produced an unexpected JSON report"
+    offline_findings: dict[str, list[Finding]] = {}
+    for mod in data.get("modules") or []:
+        offline_findings[mod.get("name")] = [
+            Finding(
+                level=item.get("level", ERROR),
+                rule=item.get("ruleId", "offline-rule"),
+                message=f"{item.get('file')}:{item.get('line', 0)}: {item.get('message')}",
+            )
+            for item in mod.get("findings") or []
+        ]
+    return offline_findings, None
+
+
 def main(argv: list[str]) -> int:
     root = Path(__file__).resolve().parent
     args = argv[1:]
@@ -1360,30 +1407,11 @@ Options:
         return subprocess.run([gp_bin, "validate"] + [str(d) for d in module_dirs]).returncode
 
     offline_findings: dict[str, list[Finding]] = {}
+    offline_error: str | None = None
     if gp_bin:
-        try:
-            res = subprocess.run(
-                [gp_bin, "validate", "--json"] + [str(d) for d in module_dirs],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if res.stdout:
-                data = json.loads(res.stdout)
-                for mod in data.get("modules", []):
-                    mod_name = mod.get("name")
-                    f_list = []
-                    for item in mod.get("findings", []):
-                        f_list.append(
-                            Finding(
-                                level=item.get("level", ERROR),
-                                rule=item.get("ruleId", "offline-rule"),
-                                message=f"{item.get('file')}:{item.get('line', 0)}: {item.get('message')}",
-                            )
-                        )
-                    offline_findings[mod_name] = f_list
-        except Exception:
-            pass
+        offline_findings, offline_error = run_offline_validate(gp_bin, module_dirs)
+    else:
+        print("NOTE: gp-module not found; the offline `gp-module validate` checks were skipped.\n")
 
     cache: dict[str, dict] = {}
     any_error = False
@@ -1422,6 +1450,10 @@ Options:
             else:
                 warn_only.append(module_dir.name)
         print()
+
+    if offline_error:
+        print(f"ERROR [gp-module] {offline_error}\n")
+        any_error = True
 
     print("---")
     print(

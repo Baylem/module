@@ -18,8 +18,7 @@ The server stops cleanly by issuing the `quit` command before container shutdown
 
 | Name | Port | Protocol | Advertised | Purpose |
 | ---- | ---- | -------- | ---------- | ------- |
-| `game` | 27015 | UDP | yes | Game traffic |
-| `query` | 27015 | UDP | yes | Steam A2S query |
+| `game` | 27015 | UDP | yes | Game traffic and Steam A2S query |
 | `rcon` | 27015 | TCP | no | Source RCON administration |
 
 ## Storage
