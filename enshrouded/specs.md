@@ -11,8 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `mornedhels/enshrouded-server` (community image). Pinned by digest in `template.yaml`; one entry per game version plus a floating `latest` channel.
-- **Runtime Model**: the image installs and updates the server with SteamCMD into the data volume at boot.
+- **Base Image**: `mornedhels/enshrouded-server`. Pinned by digest in `template.yaml`; one entry per game version plus a floating `latest` channel.
 - **User & Execution Context**: the image's own user; the template sets no `spec.security` override.
 
 ---
@@ -30,7 +29,7 @@
 
 - **Mount Path**: `/opt/enshrouded`
 - **Default Sizing**: `25Gi`
-- **Persisted Content**: server install, world saves and `enshrouded_server.json`.
+- **Persisted Content**: everything the server writes under the mount, world saves included; a backup of the whole mount restores cleanly onto a fresh pod.
 - **Saves**: the server saves every 10 minutes and on a clean shutdown.
 
 ---
@@ -56,10 +55,3 @@ Server roles (`SERVER_ROLE_*`) are set through the image's environment variables
 ## 7. Lifecycle & Graceful Shutdown
 
 - No stop command: there is no console to send one over. The server saves on a clean shutdown; allow at least 90 seconds of termination grace so the save completes.
-
----
-
-## 8. References & Upstream Documentation
-
-- Upstream Container Repository: https://github.com/mornedhels/enshrouded-server
-- Steam Dedicated Server AppID: 2278520

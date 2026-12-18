@@ -1199,9 +1199,13 @@ def validate_module(spec: dict, cache: dict[str, dict], module_dir: Path | None 
                     Finding(ERROR, "module-yaml-unparseable", f"could not parse module.yaml: {exc}")
                 )
             else:
-                module_version = (module_doc or {}).get("version") if isinstance(module_doc, dict) else None
-                template_path = module_dir / "template.yaml"
-                findings += rule_template_version_matches_module(spec, module_version, template_path)
+                if isinstance(module_doc, dict):
+                    template_path = module_dir / "template.yaml"
+                    findings += rule_template_version_matches_module(spec, module_doc.get("version"), template_path)
+                else:
+                    findings.append(
+                        Finding(ERROR, "module-yaml-invalid", "module.yaml is not a mapping")
+                    )
 
     return findings
 
@@ -1408,9 +1412,9 @@ Options:
 
     offline_findings: dict[str, list[Finding]] = {}
     offline_error: str | None = None
-    if gp_bin:
+    if gp_bin and module_dirs:
         offline_findings, offline_error = run_offline_validate(gp_bin, module_dirs)
-    else:
+    elif not gp_bin:
         print("NOTE: gp-module not found; the offline `gp-module validate` checks were skipped.\n")
 
     cache: dict[str, dict] = {}

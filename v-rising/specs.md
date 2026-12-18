@@ -5,13 +5,13 @@
 - **Game**: V Rising
 - **Module Slug**: `v-rising`
 - **Role**: Dedicated server module package for Gameplane.
-- **Description**: Dedicated server for V Rising, Stunlock Studios' vampire survival game (PvP and co-op).
+- **Description**: Dedicated server for V Rising, Stunlock Studios' survival game (PvP and co-op).
 
 ---
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `trueosiris/vrising` (community image, Ubuntu 22.04 + Wine). Pinned by digest in `template.yaml`; one entry per image release plus a floating `latest` channel.
+- **Base Image**: `trueosiris/vrising` (Ubuntu 22.04 + Wine). Pinned by digest in `template.yaml`; one entry per image release plus a floating `latest` channel.
 - **Runtime Model**: the image installs the Windows server with SteamCMD into the data volume and runs it under Wine.
 - **User & Execution Context**: the image's own user; the template sets no `spec.security` override.
 
@@ -22,7 +22,7 @@
 | Port Name | Container Port | Protocol | Usage / Purpose |
 |---|---|---|---|
 | `game` | 9876 | UDP | Client gameplay traffic |
-| `query` | 9877 | UDP | Steam server-browser query |
+| `query` | 9877 | UDP | Query port (advertised) |
 | `rcon` | 25575 | TCP | Source RCON (not advertised) |
 
 ---
@@ -43,7 +43,16 @@
 
 ---
 
-## 6. Lifecycle & Graceful Shutdown
+## 6. Configuration
+
+| Field | Type | Default | Purpose |
+|---|---|---|---|
+| `SERVERNAME` | string (required) | `Gameplane V Rising Server` | Server name |
+| `WORLDNAME` | string | `world1` | Save subdirectory name |
+
+---
+
+## 7. Lifecycle & Graceful Shutdown
 
 - **Stop Command Sequence (`spec.capabilities.lifecycle.stop`)**:
   ```yaml
@@ -56,6 +65,6 @@
 
 ---
 
-## 7. References & Upstream Documentation
+## 8. References & Upstream Documentation
 
 - Upstream Container Repository: https://github.com/TrueOsiris/docker-vrising
