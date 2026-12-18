@@ -1,14 +1,14 @@
 name: validate modules
 
-# Preflight-checks every modules/<name>/template.yaml against the ACTUAL
+# Preflight-checks every <name>/template.yaml against the ACTUAL
 # OCI image config of the image(s) it declares, catching the bug classes
 # that have shipped broken before (see validate.py's module docstring for
 # the full rule list and the historical bugs each one repros). Runs on
 # every PR and on pushes to master so a template change is checked before it
 # ever reaches a real cluster.
 #
-# Network access to Docker Hub is required (the validator resolves each
-# declared image's manifest + config blob anonymously). A registry that
+# Network access to the image registries is required (the validator
+# resolves each declared image's manifest + config blob anonymously). A registry that
 # can't be reached is reported as a WARN by the script itself, not a hard
 # failure — so a real transient network blip degrades to "couldn't
 # verify", not a red build. Only a confirmed problem (missing image,
