@@ -24,8 +24,7 @@ Declared ports under `spec.ports`:
 
 | Port Name | Container Port | Protocol | Usage / Purpose |
 |---|---|---|---|
-| `game` | 27015 | UDP | Primary client gameplay traffic |
-| `query` | 27015 | UDP | Server browser discovery and Steam A2S_INFO protocol |
+| `game` | 27015 | UDP | Primary client gameplay traffic and Steam A2S_INFO queries (same socket) |
 | `rcon` | 27015 | TCP | Remote administrative console (Source RCON) |
 
 ---

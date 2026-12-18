@@ -17,7 +17,7 @@ metadata:
 spec:
   displayName: Left 4 Dead 2
   game: left-4-dead-2
-  version: 1.0.0
+  version: 1.0.1
   categories: [Shooter, Action, Co-op]
   accentColor: "#357a38"
   description: |
@@ -47,10 +47,6 @@ spec:
       containerPort: 27015
       protocol: UDP
       advertise: true
-    - name: query
-      containerPort: 27015
-      protocol: UDP
-      advertise: false
     - name: rcon
       containerPort: 27015
       protocol: TCP

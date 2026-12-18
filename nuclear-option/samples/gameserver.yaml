@@ -1,0 +1,27 @@
+apiVersion: gameplane.local/v1alpha1
+kind: GameServer
+metadata:
+  name: nuclear-option-01
+  namespace: gameplane-games
+spec:
+  templateRef:
+    name: nuclear-option
+
+  config:
+    SERVER_NAME: "A Gameplane Nuclear Option server"
+    SERVER_PASSWORD: ""
+    MAX_PLAYERS: "16"
+    MISSION_ROTATION: "0"
+
+  networking:
+    expose: NodePort
+    portOverrides:
+      - name: game
+        nodePort: 31778
+
+  storage:
+    size: 2Gi
+
+  resources:
+    requests: { cpu: 2, memory: 8Gi }
+    limits:   { cpu: 4, memory: 16Gi }

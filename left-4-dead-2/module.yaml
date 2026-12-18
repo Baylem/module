@@ -2,7 +2,7 @@
 apiVersion: gameplane.local/module/v1
 name: left-4-dead-2
 displayName: Left 4 Dead 2
-version: 1.0.0
+version: 1.0.1
 game: left-4-dead-2
 categories: [Shooter, Action, Co-op]
 summary: Left 4 Dead 2 dedicated server (left4devops/l4d2) with Source RCON console, moderation, and SourceMod/MetaMod addon support.
