@@ -1,8 +1,16 @@
 # Gameplane modules
 
 OCI game templates for Gameplane. Each `<name>/` folder holds `module.yaml`,
-`template.yaml`, `README.md` and optional `icon.png`, `specs.md`, `samples/`.
-`build.sh push` publishes them; `validate.py` preflight-checks them in CI.
+`template.yaml` and `README.md`, most also `specs.md` and `samples/`, and some
+`locales/`.
+No module ships an icon. `build.sh push` publishes them; `validate.py`
+preflight-checks them in CI (see `.github/workflows/validate.yml` for every
+check that runs).
+
+Modules use the official public game server image when one exists, and a
+custom image only when none works. Default images are pinned by digest:
+`python3 validate.py --pin` re-resolves them, and the weekly
+`refresh image pins` workflow opens a PR with whatever moved.
 
 Use the [Minecraft Proxy module](minecraft-proxy/) to route Minecraft Java
 players to backend servers through Velocity, Waterfall, or BungeeCord.

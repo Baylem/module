@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gameplane module preflight validator.
 
-Checks every modules/<name>/template.yaml against the ACTUAL OCI image
+Checks every <name>/template.yaml against the ACTUAL OCI image
 config of the image(s) it declares (the top-level `spec.image` fallback
 plus every `spec.versions[].image` entry), and fails the build on bug
 classes that have shipped broken before. Four modules were once authored
@@ -33,10 +33,12 @@ for a reason that is statically visible in the image's own OCI config:
      image's own launcher.
 
 Also checked, cheaply and statically: the declared image actually exists
-(three modules once shipped with fabricated image references),
-`rcon.protocol` is one of the three values the agent implements, and
-`capabilities.mods.loaders` is only meaningful alongside a non-empty
-`spec.versions` catalog.
+(three modules once shipped with fabricated image references), default
+images are pinned by digest, `rcon.protocol` is one the agent implements
+(RCON_PROTOCOLS), `capabilities.mods.loaders` is only meaningful alongside
+a non-empty `spec.versions` catalog, credential-shaped config fields are
+`type: password`, the template and module versions match, and the
+`spec.security.risky` notes are well formed.
 
 ## Design notes on severity (why some checks are WARN, not ERROR)
 
@@ -78,15 +80,15 @@ re-derive it.
 
 ## Network resilience
 
-Every image lookup goes through `_curl_json`, which never raises on a
-network-level failure (DNS, timeout, connection reset) or on a non-2xx
-HTTP status — it returns a tagged failure dict instead. A registry that
-can't be reached, or a registry this script doesn't know how to
-authenticate against (anything but Docker Hub), is reported as a WARN
-and skipped, never a hard failure — only a confirmed 404 (repository or
-tag genuinely doesn't exist on Docker Hub) is an ERROR. This means a
-transient network blip in CI degrades the run to "couldn't verify",
-never a spurious red build.
+Every image lookup goes through `_curl_json` or `_curl_headers`, which
+never raise on a network-level failure (DNS, timeout, connection reset)
+or on a non-2xx HTTP status — they return a tagged failure dict
+(`_failure`) instead. A registry that can't be reached, or one that
+hands out no anonymous pull token (it needs credentials this script
+never holds), is reported as a WARN and skipped, never a hard failure —
+only a confirmed problem (e.g. a 404: the repository or tag genuinely
+doesn't exist) is an ERROR. This means a transient network blip in CI
+degrades the run to "couldn't verify", never a spurious red build.
 """
 
 from __future__ import annotations
@@ -127,8 +129,18 @@ CURL_TIMEOUT_SECS = 15
 # the GameTemplate CRD's rcon.protocol enum and agent/internal/rcon/. A protocol
 # listed here but not implemented lets a module ship a console that never
 # connects, so this list is deliberately conservative.
-RCON_PROTOCOLS = ("source", "telnet", "websocket", "battleye", "satisfactory", "palworld", "nuclearoption", "rest", "cli", "none")
-
+RCON_PROTOCOLS = (
+    "source",
+    "telnet",
+    "websocket",
+    "battleye",
+    "satisfactory",
+    "palworld",
+    "nuclearoption",
+    "rest",
+    "cli",
+    "none",
+)
 
 
 @dataclass
@@ -142,19 +154,39 @@ class Finding:
 
 
 # --------------------------------------------------------------------------
-# Registry access (Docker Hub only; anything else is skipped gracefully)
+# Registry access (Docker Hub, or any registry that is open or gives an
+# anonymous bearer token; one that needs credentials is skipped gracefully)
 # --------------------------------------------------------------------------
 
 
-def _curl(url: str, headers: dict[str, str] | None = None) -> tuple[int | None, bytes]:
-    """Run curl and return (http_status_or_None, body_bytes).
+def _failure(reason: str, *, skipped: bool = False, network_error: bool = False) -> dict[str, Any]:
+    """The tagged failure dict every registry lookup returns instead of raising.
 
-    http_status is None when curl itself failed (DNS, timeout, connection
-    reset, TLS error, ...) rather than the server returning a bad status —
-    callers use that distinction to tell "confirmed missing" apart from
-    "couldn't tell".
+    skipped: the registry needs credentials this validator does not hold.
+    network_error: the answer could not be read (unreachable, bad status,
+    incomplete reply).
+    Neither: a confirmed problem (404, malformed reply), reported as ERROR.
     """
-    cmd = ["curl", "-s", "-L", "-4", "-m", str(CURL_TIMEOUT_SECS), "-w", "\n%{http_code}"]
+    return {"ok": False, "skipped": skipped, "network_error": network_error, "reason": reason}
+
+
+def _registry_headers(token: str | None, accept: str) -> dict[str, str]:
+    """Accept header plus the bearer token, when the registry issued one."""
+    headers = {"Accept": accept}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _run_curl(
+    url: str, headers: dict[str, str] | None, extra_args: list[str]
+) -> tuple[int | None, bytes]:
+    """Run curl with `extra_args` and split off the trailing HTTP status.
+
+    Returns (http_status_or_None, output_before_the_status_line). On a curl
+    failure the status is None and the bytes carry the error text instead.
+    """
+    cmd = ["curl", "-s", "-L", "-4", "-m", str(CURL_TIMEOUT_SECS), *extra_args, "-w", "\n%{http_code}"]
     for k, v in (headers or {}).items():
         cmd += ["-H", f"{k}: {v}"]
     cmd += [url]
@@ -170,12 +202,22 @@ def _curl(url: str, headers: dict[str, str] | None = None) -> tuple[int | None, 
     idx = body.rfind(b"\n")
     if idx == -1:
         return None, body
-    status_bytes = body[idx + 1 :]
     try:
-        status = int(status_bytes)
+        status = int(body[idx + 1 :])
     except ValueError:
         return None, body
     return status, body[:idx]
+
+
+def _curl(url: str, headers: dict[str, str] | None = None) -> tuple[int | None, bytes]:
+    """Run curl and return (http_status_or_None, body_bytes).
+
+    http_status is None when curl itself failed (DNS, timeout, connection
+    reset, TLS error, ...) rather than the server returning a bad status —
+    callers use that distinction to tell "confirmed missing" apart from
+    "couldn't tell".
+    """
+    return _run_curl(url, headers, [])
 
 
 def _curl_json(url: str, headers: dict[str, str] | None = None):
@@ -200,31 +242,11 @@ def _curl_headers(url: str, headers: dict[str, str] | None = None) -> tuple[int 
     response actually served. Header names are lower-cased (HTTP header
     names are case-insensitive and registries disagree on casing).
     """
-    cmd = [
-        "curl", "-s", "-L", "-4", "-m", str(CURL_TIMEOUT_SECS),
-        "-o", os.devnull, "-D", "-", "-w", "\n%{http_code}",
-    ]
-    for k, v in (headers or {}).items():
-        cmd += ["-H", f"{k}: {v}"]
-    cmd += [url]
-    try:
-        out = subprocess.run(
-            cmd, capture_output=True, timeout=CURL_TIMEOUT_SECS + 10, check=False
-        )
-    except (subprocess.TimeoutExpired, OSError):
-        return None, {}
-    if out.returncode != 0:
-        return None, {}
-    text = out.stdout.decode("utf-8", "replace")
-    idx = text.rfind("\n")
-    if idx == -1:
-        return None, {}
-    try:
-        status = int(text[idx + 1 :])
-    except ValueError:
+    status, raw = _run_curl(url, headers, ["-o", os.devnull, "-D", "-"])
+    if status is None:
         return None, {}
     parsed: dict[str, str] = {}
-    for line in text[:idx].splitlines():
+    for line in raw.decode("utf-8", "replace").splitlines():
         if ":" not in line:
             continue
         name, _, value = line.partition(":")
@@ -262,54 +284,50 @@ def _registry_token(registry_host: str | None, repo: str) -> tuple[str | None, s
         api_base = f"https://{registry_host}"
         status, headers = _curl_headers(f"{api_base}/v2/")
         if status is None:
-            return None, api_base, {
-                "ok": False, "skipped": False, "network_error": True,
-                "reason": f"could not reach registry {registry_host!r}",
-            }
+            return None, api_base, _failure(
+                f"could not reach registry {registry_host!r}",
+                network_error=True,
+            )
         # An open registry answers /v2/ with 200 and needs no token at all.
         if status == 200:
             return "", api_base, None
         challenge = headers.get("www-authenticate", "")
         if not challenge.lower().startswith("bearer"):
-            return None, api_base, {
-                "ok": False, "skipped": True, "network_error": False,
-                "reason": (
-                    f"registry {registry_host!r} answered /v2/ with HTTP {status} and no "
-                    "bearer challenge — it needs credentials this validator does not hold; "
-                    "skipping (not a failure)"
-                ),
-            }
+            return None, api_base, _failure(
+                f"registry {registry_host!r} answered /v2/ with HTTP {status} and no "
+                "bearer challenge — it needs credentials this validator does not hold; "
+                "skipping (not a failure)",
+                skipped=True,
+            )
         parts = _parse_auth_challenge(challenge)
         realm = parts.get("realm")
         if not realm:
-            return None, api_base, {
-                "ok": False, "skipped": True, "network_error": False,
-                "reason": f"registry {registry_host!r} sent a bearer challenge with no realm; skipping",
-            }
+            return None, api_base, _failure(
+                f"registry {registry_host!r} sent a bearer challenge with no realm; skipping",
+                skipped=True,
+            )
         token_url = f"{realm}?service={parts.get('service', '')}&scope=repository:{repo}:pull"
 
     status, body, raw = _curl_json(token_url)
     if status is None:
-        return None, api_base, {
-            "ok": False, "skipped": False, "network_error": True,
-            "reason": f"could not reach the token endpoint ({raw[:200]!r})",
-        }
+        return None, api_base, _failure(
+            f"could not reach the token endpoint ({raw[:200]!r})",
+            network_error=True,
+        )
     if status != 200 or not body:
-        return None, api_base, {
-            "ok": False, "skipped": False, "network_error": True,
-            "reason": f"token endpoint returned HTTP {status}",
-        }
+        return None, api_base, _failure(
+            f"token endpoint returned HTTP {status}",
+            network_error=True,
+        )
     # Docker Hub returns `token`; the OCI spec also allows `access_token`,
     # which is what GitLab's registry returns.
     token = body.get("token") or body.get("access_token")
     if not token:
-        return None, api_base, {
-            "ok": False, "skipped": True, "network_error": False,
-            "reason": (
-                f"registry issued no anonymous pull token for {repo!r} — it likely "
-                "requires credentials; skipping (not a failure)"
-            ),
-        }
+        return None, api_base, _failure(
+            f"registry issued no anonymous pull token for {repo!r} — it likely "
+            "requires credentials; skipping (not a failure)",
+            skipped=True,
+        )
     return token, api_base, None
 
 
@@ -331,44 +349,31 @@ def resolve_digest(image_ref: str) -> dict[str, Any]:
     if err is not None:
         return err
 
-    headers = {"Accept": MANIFEST_ACCEPT}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    headers = _registry_headers(token, MANIFEST_ACCEPT)
     status, resp_headers = _curl_headers(f"{api_base}/v2/{repo}/manifests/{reference}", headers)
     if status is None:
-        return {
-            "ok": False, "skipped": False, "network_error": True,
-            "reason": f"could not reach {api_base} resolving {image_ref!r}",
-        }
+        return _failure(f"could not reach {api_base} resolving {image_ref!r}", network_error=True)
     if status == 404:
-        return {
-            "ok": False, "skipped": False, "network_error": False,
-            "reason": f"{image_ref}: HTTP 404 — repository or tag does not exist",
-        }
+        return _failure(f"{image_ref}: HTTP 404 — repository or tag does not exist")
     if status != 200:
-        return {
-            "ok": False, "skipped": False, "network_error": True,
-            "reason": f"registry returned HTTP {status} resolving {image_ref!r}",
-        }
+        return _failure(
+            f"registry returned HTTP {status} resolving {image_ref!r}",
+            network_error=True,
+        )
     digest = resp_headers.get("docker-content-digest")
     if not digest:
-        return {
-            "ok": False, "skipped": False, "network_error": True,
-            "reason": (
-                f"{image_ref}: registry served the manifest without a "
-                "Docker-Content-Digest header, so there is nothing authoritative to pin to"
-            ),
-        }
+        return _failure(
+            f"{image_ref}: registry served the manifest without a "
+            "Docker-Content-Digest header, so there is nothing authoritative to pin to",
+            network_error=True,
+        )
     # --pin writes this value verbatim into template.yaml, so a hostile or
     # broken registry must not be able to inject arbitrary text there.
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-        return {
-            "ok": False, "skipped": False, "network_error": False,
-            "reason": (
-                f"{image_ref}: registry returned a malformed Docker-Content-Digest "
-                f"{digest[:80]!r}; refusing to pin it"
-            ),
-        }
+        return _failure(
+            f"{image_ref}: registry returned a malformed Docker-Content-Digest "
+            f"{digest[:80]!r}; refusing to pin it",
+        )
     return {"ok": True, "digest": digest}
 
 
@@ -422,33 +427,19 @@ def fetch_image_config(image_ref: str) -> dict[str, Any]:
     token, api_base, err = _registry_token(registry_host, repo)
     if err is not None:
         return err
-    headers = {"Accept": MANIFEST_ACCEPT}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    headers = _registry_headers(token, MANIFEST_ACCEPT)
 
     manifest_url = f"{api_base}/v2/{repo}/manifests/{tag}"
     status, manifest, raw = _curl_json(manifest_url, headers)
     if status is None:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": True,
-            "reason": f"could not reach {api_base} ({raw[:200]!r})",
-        }
+        return _failure(f"could not reach {api_base} ({raw[:200]!r})", network_error=True)
     if status == 404:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": False,
-            "reason": f"{image_ref}: HTTP 404 — repository or tag does not exist",
-        }
+        return _failure(f"{image_ref}: HTTP 404 — repository or tag does not exist")
     if status != 200 or manifest is None:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": True,
-            "reason": f"registry returned HTTP {status} resolving the manifest",
-        }
+        return _failure(
+            f"registry returned HTTP {status} resolving the manifest",
+            network_error=True,
+        )
 
     if "manifests" in manifest:  # multi-arch index / manifest list
         chosen = None
@@ -460,60 +451,40 @@ def fetch_image_config(image_ref: str) -> dict[str, Any]:
         if chosen is None and manifest["manifests"]:
             chosen = manifest["manifests"][0]
         if chosen is None:
-            return {
-                "ok": False,
-                "skipped": False,
-                "network_error": False,
-                "reason": f"{image_ref}: manifest list has no platform entries",
-            }
+            return _failure(f"{image_ref}: manifest list has no platform entries")
         digest = chosen["digest"]
         status, manifest, raw = _curl_json(
             f"{api_base}/v2/{repo}/manifests/{digest}", headers
         )
         if status is None:
-            return {
-                "ok": False,
-                "skipped": False,
-                "network_error": True,
-                "reason": f"could not reach {api_base} resolving platform manifest ({raw[:200]!r})",
-            }
+            return _failure(
+                f"could not reach {api_base} resolving platform manifest ({raw[:200]!r})",
+                network_error=True,
+            )
         if status != 200 or manifest is None:
-            return {
-                "ok": False,
-                "skipped": False,
-                "network_error": True,
-                "reason": f"registry returned HTTP {status} resolving the platform manifest",
-            }
+            return _failure(
+                f"registry returned HTTP {status} resolving the platform manifest",
+                network_error=True,
+            )
 
     config_ref = manifest.get("config", {})
     config_digest = config_ref.get("digest")
     if not config_digest:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": False,
-            "reason": f"{image_ref}: manifest has no config blob reference",
-        }
-    blob_headers = {"Accept": "*/*"}
-    if token:
-        blob_headers["Authorization"] = f"Bearer {token}"
+        return _failure(f"{image_ref}: manifest has no config blob reference")
+    blob_headers = _registry_headers(token, "*/*")
     status, config, raw = _curl_json(
         f"{api_base}/v2/{repo}/blobs/{config_digest}", blob_headers
     )
     if status is None:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": True,
-            "reason": f"could not reach {api_base} fetching the config blob ({raw[:200]!r})",
-        }
+        return _failure(
+            f"could not reach {api_base} fetching the config blob ({raw[:200]!r})",
+            network_error=True,
+        )
     if status != 200 or config is None:
-        return {
-            "ok": False,
-            "skipped": False,
-            "network_error": True,
-            "reason": f"registry returned HTTP {status} fetching the config blob",
-        }
+        return _failure(
+            f"registry returned HTTP {status} fetching the config blob",
+            network_error=True,
+        )
 
     return {"ok": True, "config": config.get("config", {}) or {}}
 
@@ -563,11 +534,14 @@ def _dir_prefix_or_equal(path: str, mount: str) -> bool:
     return p == m or p.startswith(m + "/")
 
 
+def _image_env_names(cfg: dict) -> set[str]:
+    """Names of the env vars the image config bakes in (`NAME=value` entries)."""
+    return {e.split("=", 1)[0] for e in cfg.get("Env") or []}
+
+
 def _steamcmd_shaped(cfg: dict) -> bool:
-    for e in cfg.get("Env") or []:
-        key = e.split("=", 1)[0].upper()
-        if "STEAM" in key:
-            return True
+    if any("STEAM" in name.upper() for name in _image_env_names(cfg)):
+        return True
     if "steamcmd" in (cfg.get("WorkingDir") or "").lower():
         return True
     for lst in (cfg.get("Entrypoint") or [], cfg.get("Cmd") or []):
@@ -671,8 +645,7 @@ def rule_runasuser_requires_home(spec: dict, cfg: dict, image_ref: str) -> list[
     run_as_user = get_path(spec, "security.runAsUser")
     if run_as_user is None:
         return []
-    env_list = cfg.get("Env") or []
-    if any(e.split("=", 1)[0] == "HOME" for e in env_list):
+    if "HOME" in _image_env_names(cfg):
         return []
     tmpl_env = spec.get("env") or []
     if any(e.get("name") == "HOME" for e in tmpl_env):
@@ -979,16 +952,11 @@ def rule_puid_image_needs_fsgroup(spec: dict, cfg: dict, image_ref: str) -> list
     WARN: template sets runAsUser on a PUID-style image (image needs to start as
     root in order to drop privileges).
     """
-    env_list = cfg.get("Env") or []
-    has_puid = any(e.split("=", 1)[0] == "PUID" for e in env_list)
-    has_pgid = any(e.split("=", 1)[0] == "PGID" for e in env_list)
-
-    if not (has_puid or has_pgid):
+    if not _image_env_names(cfg) & {"PUID", "PGID"}:
         return []
 
     findings: list[Finding] = []
 
-    # Check if fsGroup is set
     fs_group = get_path(spec, "security.fsGroup")
     if fs_group is None:
         findings.append(
@@ -1012,7 +980,6 @@ def rule_puid_image_needs_fsgroup(spec: dict, cfg: dict, image_ref: str) -> list
             )
         )
 
-    # Warn if template incorrectly sets runAsUser on a PUID image
     run_as_user = get_path(spec, "security.runAsUser")
     if run_as_user is not None:
         findings.append(
@@ -1180,19 +1147,9 @@ def rule_directory_layout(module_dir: Path) -> list[Finding]:
 
 
 def collect_image_refs(spec: dict) -> list[str]:
-    refs: list[str] = []
-    if spec.get("image"):
-        refs.append(spec["image"])
-    for v in spec.get("versions") or []:
-        if v.get("image"):
-            refs.append(v["image"])
-    seen: set[str] = set()
-    out: list[str] = []
-    for r in refs:
-        if r not in seen:
-            seen.add(r)
-            out.append(r)
-    return out
+    """spec.image then every spec.versions[].image, deduplicated in order."""
+    refs = [spec.get("image")] + [v.get("image") for v in spec.get("versions") or []]
+    return list(dict.fromkeys(r for r in refs if r))
 
 
 def validate_module(spec: dict, cache: dict[str, dict], module_dir: Path | None = None) -> list[Finding]:
