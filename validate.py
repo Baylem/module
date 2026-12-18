@@ -80,15 +80,15 @@ re-derive it.
 
 ## Network resilience
 
-Every image lookup goes through `_curl_json`, which never raises on a
-network-level failure (DNS, timeout, connection reset) or on a non-2xx
-HTTP status — it returns a tagged failure dict (`_failure`) instead. A
-registry that can't be reached, or one that hands out no anonymous pull
-token (it needs credentials this script never holds), is reported as a
-WARN and skipped, never a hard failure — only a confirmed problem (a 404:
-the repository or tag genuinely doesn't exist) is an ERROR. This means a
-transient network blip in CI degrades the run to "couldn't verify",
-never a spurious red build.
+Every image lookup goes through `_curl_json` or `_curl_headers`, which
+never raise on a network-level failure (DNS, timeout, connection reset)
+or on a non-2xx HTTP status — they return a tagged failure dict
+(`_failure`) instead. A registry that can't be reached, or one that
+hands out no anonymous pull token (it needs credentials this script
+never holds), is reported as a WARN and skipped, never a hard failure —
+only a confirmed problem (e.g. a 404: the repository or tag genuinely
+doesn't exist) is an ERROR. This means a transient network blip in CI
+degrades the run to "couldn't verify", never a spurious red build.
 """
 
 from __future__ import annotations
@@ -154,8 +154,8 @@ class Finding:
 
 
 # --------------------------------------------------------------------------
-# Registry access (Docker Hub, or any registry with anonymous bearer auth;
-# a registry that needs credentials is skipped gracefully)
+# Registry access (Docker Hub, or any registry that is open or gives an
+# anonymous bearer token; one that needs credentials is skipped gracefully)
 # --------------------------------------------------------------------------
 
 
@@ -163,7 +163,8 @@ def _failure(reason: str, *, skipped: bool = False, network_error: bool = False)
     """The tagged failure dict every registry lookup returns instead of raising.
 
     skipped: the registry needs credentials this validator does not hold.
-    network_error: the answer could not be read (unreachable, bad status).
+    network_error: the answer could not be read (unreachable, bad status,
+    incomplete reply).
     Neither: a confirmed problem (404, malformed reply), reported as ERROR.
     """
     return {"ok": False, "skipped": skipped, "network_error": network_error, "reason": reason}

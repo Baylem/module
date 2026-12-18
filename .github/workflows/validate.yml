@@ -8,7 +8,8 @@ name: validate modules
 # ever reaches a real cluster.
 #
 # Network access to the image registries is required (the validator
-# resolves each declared image's manifest + config blob anonymously). A registry that
+# resolves each declared image's manifest + config blob
+# anonymously). A registry that
 # can't be reached is reported as a WARN by the script itself, not a hard
 # failure — so a real transient network blip degrades to "couldn't
 # verify", not a red build. Only a confirmed problem (missing image,
