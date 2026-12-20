@@ -32,6 +32,19 @@ no persistent world state, so there's nothing to save — using
 queued) match to finish, blocking the operator for the full
 `stopGracePeriodSeconds` on every single stop for no benefit.
 
+## Match referee access
+
+For CS2 1.3.0, upgrade the GameTemplate CRD and operator to Gameplane
+0.7.0-beta.1 or later before installing the bundle. A primary panel
+administrator reviews the template declarations. Installation alone
+grants no access.
+
+Assign **Match referee** on a server to let a person see its status,
+pause the match and resume it. The role grants no raw console access.
+The same two actions are proposed for Administrator and offered as
+an optional recommendation for Power User. Review the affected
+people before enabling either. A Block on a command still wins.
+
 ## Mods (Metamod / CounterStrikeSharp)
 
 The Mods tab manages plugin binaries in `game/csgo/addons`:

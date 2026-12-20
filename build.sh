@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # build.sh — build and push Gameplane module bundles to an OCI registry.
 #
-# Each module lives in modules/<name>/{template.yaml, module.yaml,
-# README.md, icon.png}. This script wraps `oras push` with the
-# Gameplane media types so the operator's pull path can find each
-# layer by its filename annotation.
+# Each module lives in <name>/{module.yaml, template.yaml, README.md}
+# (an icon.png is pushed too when present, but no official module ships
+# one). This script wraps `oras push` with the Gameplane media types so the
+# operator's pull path can find each layer by its filename annotation.
 #
-# Usage:
-#   modules/build.sh push --registry ghcr.io/gameplanepanel/gameplane-modules
-#   modules/build.sh push --registry localhost:5001 --name minecraft-java --insecure
-#   modules/build.sh push --registry $REG --plain-http   # all modules, plain-http
+# Usage (from this repository's root; from a Gameplane checkout the script
+# is modules/build.sh):
+#   ./build.sh push --registry ghcr.io/gameplanepanel/gameplane-modules
+#   ./build.sh push --registry localhost:5001 --name minecraft-java --insecure
+#   ./build.sh push --registry $REG --plain-http   # all modules, plain-http
 #
 # Translations: every <name>/locales/<tag>.json except en.json is pushed as an
 # extra layer (media type application/vnd.gameplane.module.locale.v1+json,
@@ -38,7 +39,7 @@ Usage: $0 push [flags]
 
 Flags:
   --registry <ref>   Registry/repo prefix (e.g. ghcr.io/gameplanepanel/gameplane-modules)   [required]
-  --name <name>      Push only this module (defaults: every dir under modules/)
+  --name <name>      Push only this module (default: every module directory)
   --plain-http       Use plain HTTP (for local kind registries)
   --insecure         Skip TLS verification
   --tag-latest       Also tag :latest in addition to module.yaml's version
@@ -46,7 +47,7 @@ Flags:
   --tlog-upload      With --sign, also record each signature in the public
                      Rekor transparency log (for official published bundles)
 
-Reads each modules/<name>/module.yaml for the version. The bundle is
+Reads each <name>/module.yaml for the version. The bundle is
 pushed to <registry>/<name>:<version>.
 
 With --sign, set COSIGN_PRIVATE_KEY to the PEM private key (and
@@ -55,7 +56,7 @@ digest. By default signing is offline (\`--tlog-upload=false\`), which the
 operator verifies offline via ModuleSource.spec.verify.key — that keeps
 local/air-gapped authoring and the plain-HTTP e2e working without Sigstore
 connectivity. Add --tlog-upload for official bundles so the signature is
-publicly logged. See docs/module-authoring.md.
+publicly logged. See docs/module-authoring.md in GameplanePanel/Gameplane.
 USAGE
 }
 

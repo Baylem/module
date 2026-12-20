@@ -18,14 +18,20 @@ name: refresh image pins
 on:
   workflow_dispatch:
   schedule:
-    # 04:00 UTC on the 1st of each month. Monthly rather than nightly: these
-    # are game-server images, and a PR nobody has time to review is worse than
-    # no PR at all.
-    - cron: "0 4 1 * *"
+    # 04:00 UTC every Monday. Weekly, not monthly: some games only let
+    # players join a server on exactly their client's version (Factorio), and
+    # clients auto-update, so a month-old pin can leave new servers
+    # unjoinable for weeks. Not nightly either: these are game-server images,
+    # and a PR nobody has time to review is worse than no PR at all. A week
+    # with no digest movement opens nothing (see "Check for changes").
+    - cron: "0 4 * * 1"
 
 permissions:
   contents: write
   pull-requests: write
+  # Fallback when the repository blocks Actions from opening PRs; see the
+  # last step.
+  issues: write
 
 jobs:
   refresh:
@@ -33,6 +39,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The token the refresh branch is pushed with. PIN_REFRESH_PAT (a
+          # fine-grained token on this repository with Contents, Pull requests
+          # and Issues read/write) makes the push and the PR count as a person's,
+          # so `validate modules` runs on the PR by itself. Without it the
+          # default GITHUB_TOKEN is used; see "Open a pull request".
+          token: ${{ secrets.PIN_REFRESH_PAT || github.token }}
 
       - uses: actions/setup-python@v7
         with:
@@ -75,14 +88,25 @@ jobs:
       - name: Open a pull request
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # NOTE: a PR opened with the default GITHUB_TOKEN does not itself
-        # trigger other workflows, so `validate modules` will not run on it
-        # automatically. The validator output is attached to the PR body
-        # above; close and reopen the PR (or push an empty commit) to get a
-        # real CI run before merging.
+          GH_TOKEN: ${{ secrets.PIN_REFRESH_PAT || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.PIN_REFRESH_PAT != '' }}
+        # Who opens the PR, in order:
+        # 1. PIN_REFRESH_PAT, when the secret is set: the PR opens and CI runs
+        #    on it like on any person's PR.
+        # 2. The default GITHUB_TOKEN, once "Allow GitHub Actions to create and
+        #    approve pull requests" is on (Settings > Actions > General). A PR
+        #    opened this way does not trigger other workflows, so `validate
+        #    modules` does not run on it until someone pushes to the branch;
+        #    the validator output is in the PR body.
+        # 3. Neither: an issue linking the pushed branch (below).
         run: |
           BRANCH="chore/refresh-image-pins-$(date -u +%Y%m%d)"
+          # A second run on the same day (a manual re-run, or a leftover
+          # branch nobody deleted) would be refused with "fetch first". Never
+          # overwrite that branch: it may back an open PR. Add the time instead.
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            BRANCH="$BRANCH-$(date -u +%H%M%S)"
+          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
@@ -105,5 +129,34 @@ jobs:
             cat /tmp/validate.log 2>/dev/null || echo "(validator did not run)"
             echo '```'
           } > /tmp/body.md
-          gh pr create --title "chore: refresh module image pins" \
-            --body-file /tmp/body.md --base master --head "$BRANCH"
+          # Creating the PR needs the repository setting "Allow GitHub Actions
+          # to create and approve pull requests" (Settings > Actions >
+          # General). With it off, createPullRequest is refused even though
+          # the branch pushed fine, so the refresh would sit on an orphaned
+          # branch and only show up as a red run nobody watches. Fall back to
+          # an issue linking the branch, so the refresh still reaches a human.
+          if gh pr create --title "chore: refresh module image pins" \
+              --body-file /tmp/body.md --base master --head "$BRANCH"; then
+            exit 0
+          fi
+          if [ "$HAS_PAT" = "true" ]; then
+            # The PAT was refused for another reason (expired, wrong scope):
+            # the issue below still reaches a human, but say which token.
+            echo "::warning::PIN_REFRESH_PAT could not open the PR; check its expiry and its Pull requests permission."
+          fi
+          COMPARE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/master...$BRANCH?expand=1"
+          {
+            echo "GitHub Actions could not open the pin-refresh PR. Either set the"
+            echo "\`PIN_REFRESH_PAT\` secret (fine-grained token on this repository with"
+            echo "Contents, Pull requests and Issues read/write), or allow Actions to create pull"
+            echo "requests (Settings > Actions > General > \"Allow GitHub Actions to create"
+            echo "and approve pull requests\")."
+            echo
+            echo "The refreshed pins are on \`$BRANCH\`. **[Open the PR from the branch]($COMPARE)**,"
+            echo "or fix one of the above and re-run the workflow."
+            echo
+            cat /tmp/body.md
+          } > /tmp/issue.md
+          gh issue create --title "Image pin refresh ready: $BRANCH" \
+            --body-file /tmp/issue.md
+          echo "::warning::Actions may not open PRs here; filed an issue linking $BRANCH instead."

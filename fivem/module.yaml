@@ -2,7 +2,7 @@
 apiVersion: gameplane.local/module/v1
 name: fivem
 displayName: FiveM
-version: 1.0.0
+version: 1.0.1
 game: fivem
 categories: [Roleplay, Multiplayer, Sandbox]
 summary: FiveM dedicated server with bundled txAdmin and embedded database supervision, REST management, and diagnostic idle.

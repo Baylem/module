@@ -23,7 +23,7 @@ metadata:
 spec:
   displayName: Counter-Strike 2
   game: cs2
-  version: 1.2.0
+  version: 1.3.0
   serverAccess:
     permissions:
       - {id: match-status, action: server.view}
@@ -45,13 +45,16 @@ spec:
     the console and the broadcast/stop actions; Metamod and
     CounterStrikeSharp plugins install under `game/csgo/addons`.
 
-  image: joedwards32/cs2:latest@sha256:41b826d6280d1aa9e41c866a6d88cc7f523e027f16c47a313b20c2d7a17f2680
+  image: joedwards32/cs2:latest@sha256:b065468b43c45ad3173c89419354377770f1ac62883bbb9a6e695255571b3b40
 
   versions:
+    - id: 5-0-1
+      displayName: "Image 5.0.1"
+      image: joedwards32/cs2:5.0.1@sha256:ae10b1aa8734498bb6f88d1cc803a88a9dbbb7d19fd37450747432ccc3a41653
+      default: true
     - id: 4-0-1
       displayName: "Image 4.0.1"
       image: joedwards32/cs2:4.0.1@sha256:34c093d24a23751fb409ae41dffe88884fb36964b365fcd25a31ec45e88ad8cf
-      default: true
     - id: 4-0-0
       displayName: "Image 4.0.0"
       image: joedwards32/cs2:4.0.0@sha256:36febab2abdabbeffa06edfda88c1d5603805a17287ae0658e23d07d5d07cda7

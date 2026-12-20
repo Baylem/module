@@ -18,7 +18,8 @@ game version (that always tracks Steam):
 |---|---|---|
 | Latest wrapper | `latest` | default; newest wrapper scripts |
 | v2 wrapper | `v2` | follow the v2 major line only |
-| v2.4.1 wrapper | `v2.4.1` | pin everything except the game itself |
+| v2.8.2 wrapper | `v2.8.2` | pin everything except the game itself |
+| v2.4.1 wrapper | `v2.4.1` | stay on the older wrapper scripts |
 
 ## Console & admin
 

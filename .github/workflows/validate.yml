@@ -1,14 +1,15 @@
 name: validate modules
 
-# Preflight-checks every modules/<name>/template.yaml against the ACTUAL
+# Preflight-checks every <name>/template.yaml against the ACTUAL
 # OCI image config of the image(s) it declares, catching the bug classes
 # that have shipped broken before (see validate.py's module docstring for
 # the full rule list and the historical bugs each one repros). Runs on
 # every PR and on pushes to master so a template change is checked before it
 # ever reaches a real cluster.
 #
-# Network access to Docker Hub is required (the validator resolves each
-# declared image's manifest + config blob anonymously). A registry that
+# Network access to the image registries is required (the validator
+# resolves each declared image's manifest + config blob
+# anonymously). A registry that
 # can't be reached is reported as a WARN by the script itself, not a hard
 # failure — so a real transient network blip degrades to "couldn't
 # verify", not a red build. Only a confirmed problem (missing image,
@@ -22,6 +23,12 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # gp-module (the offline `gp-module validate` checks validate.py also runs)
+  # is built from this GameplanePanel/Gameplane commit. Bump it when the
+  # module rules change there.
+  GAMEPLANE_REF: f90b33eecc5cb6b454a4bebcd581486640e45882 # master
 
 jobs:
   validate:
@@ -44,6 +51,27 @@ jobs:
       - name: Check placement of amd64-only game images
         run: python3 test-game-placement.py
 
+      - name: Check out Gameplane (gp-module source)
+        uses: actions/checkout@v7
+        with:
+          repository: GameplanePanel/Gameplane
+          ref: ${{ env.GAMEPLANE_REF }}
+          path: .gameplane
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .gameplane/gp-module/go.mod
+          cache-dependency-path: .gameplane/gp-module/go.sum
+
+      # validate.py finds gp-module on PATH and adds its findings per module;
+      # without it the offline checks would be skipped.
+      - name: Build gp-module
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd .gameplane/gp-module && GOWORK=off go build -o "$RUNNER_TEMP/bin/gp-module" ./cmd/gp-module)
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Run module preflight validator
         run: python3 validate.py
 
@@ -59,6 +87,9 @@ jobs:
 
       - name: Test validate.py security rules
         run: ./test-validate-py-security.sh
+
+      - name: Test validate.py offline, module.yaml and layout coverage checks
+        run: python3 test-validate-py-checks.py
 
       - name: Check Palworld frame rate against an engine response
         run: python3 test-palworld-performance.py

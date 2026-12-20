@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `factoriotools/factorio:stable@sha256:7052b3cca8ca7790f99f4058617d5c8089df544de736b1baa23f2c5f58fb7f48`
+- **Base Image**: `factoriotools/factorio:stable@sha256:edf9f40a4b5fbd549a577448ad4fc9f44a0b0c01087bfd090a327ab9e8b08384`
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Standalone binary packaged inside container image (no SteamCMD required).
 - **User & Execution Context**: factorio user (`factorio`), UID/GID managed within image.
