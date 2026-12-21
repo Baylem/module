@@ -1450,15 +1450,33 @@ def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str
         return {}, "gp-module validate produced an unexpected JSON report"
     offline_findings: dict[str, list[Finding]] = {}
     for mod in data.get("modules") or []:
-        offline_findings[mod.get("name")] = [
+        # setdefault: two report entries under one name (or under none) must
+        # not overwrite each other's findings.
+        offline_findings.setdefault(mod.get("name"), []).extend(
             Finding(
                 level=item.get("level", ERROR),
                 rule=item.get("ruleId", "offline-rule"),
                 message=f"{item.get('file')}:{item.get('line', 0)}: {item.get('message')}",
             )
             for item in mod.get("findings") or []
-        ]
+        )
     return offline_findings, None
+
+
+def unmatched_offline_findings(
+    offline_findings: dict[str | None, list[Finding]], scanned: set[str]
+) -> dict[str | None, list[Finding]]:
+    """gp-module findings reported under a name that no scanned module has.
+
+    The per-module report only prints findings whose name is a scanned module
+    folder, so anything else would vanish and leave the run green. Names with
+    no findings have nothing to lose and are ignored.
+    """
+    return {
+        name: findings
+        for name, findings in offline_findings.items()
+        if findings and name not in scanned
+    }
 
 
 def main(argv: list[str]) -> int:
@@ -1508,6 +1526,7 @@ Options:
     cache: dict[str, dict] = {}
     any_error = False
     any_module = False
+    scanned: set[str] = set()
 
     clean, warn_only, errored = [], [], []
 
@@ -1517,6 +1536,7 @@ Options:
             print(f"== {module_dir.name} ==\n  SKIP: no template.yaml\n")
             continue
         any_module = True
+        scanned.add(module_dir.name)
         try:
             doc = yaml.safe_load(template_path.read_text())
         except yaml.YAMLError as exc:
@@ -1547,6 +1567,13 @@ Options:
         print(f"ERROR [gp-module] {offline_error}\n")
         any_error = True
 
+    for name, findings in unmatched_offline_findings(offline_findings, scanned).items():
+        print(f"ERROR [gp-module] findings for unknown module {name!r}:")
+        for f in findings:
+            print(f"  {f}")
+        print()
+        any_error = True
+
     print("---")
     print(
         f"SUMMARY: {len(clean)} clean, {len(warn_only)} warn-only, "
@@ -1557,7 +1584,6 @@ Options:
 
     if not any_module:
         print("No modules with a template.yaml were found.")
-        return 0
 
     return 1 if any_error else 0
 
