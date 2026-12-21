@@ -8,11 +8,9 @@ spec:
     name: ark-survival-ascended
 
   config:
-    SESSION_NAME: "Gameplane ASA Server"
-    SERVER_PASSWORD: ""
+    # Map, port and player count are all part of this one launch string.
+    ASA_START_PARAMS: "TheIsland_WP?listen?Port=7777?RCONPort=27020?RCONEnabled=True -WinLiveMaxPlayers=70"
     SERVER_ADMIN_PASSWORD: "change-me-admin-password"
-    MAX_PLAYERS: "32"
-    MAP_NAME: "TheIsland_WP"
 
   networking:
     expose: NodePort
