@@ -16,7 +16,7 @@ metadata:
 spec:
   displayName: BeamMP
   game: beammp
-  version: 1.0.1
+  version: 1.0.2
   categories: [Simulation, Driving, Physics, Multiplayer]
   accentColor: "#f97316"
   description: |
