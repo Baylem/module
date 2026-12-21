@@ -39,7 +39,8 @@ Usage: $0 push [flags]
 
 Flags:
   --registry <ref>   Registry/repo prefix (e.g. ghcr.io/gameplanepanel/gameplane-modules)   [required]
-  --name <name>      Push only this module (default: every module directory)
+  --name <name>      Push only this module; fails if there is no such module
+                     (default: every module directory)
   --plain-http       Use plain HTTP (for local kind registries)
   --insecure         Skip TLS verification
   --tag-latest       Also tag :latest in addition to module.yaml's version
@@ -103,6 +104,19 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$REGISTRY" ]] || { echo "--registry required" >&2; exit 2; }
+
+# Resolve modules dir from the script's location, so callers can run
+# this from anywhere.
+MODULES_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# A module named on the command line must exist: skipping it would exit 0
+# having pushed nothing, which reads as a successful publish.
+if [[ -n "$TARGET" ]]; then
+  for f in module.yaml template.yaml; do
+    [[ -f "$MODULES_DIR/$TARGET/$f" ]] || { echo "unknown module '$TARGET': no $TARGET/$f" >&2; exit 1; }
+  done
+fi
+
 command -v oras >/dev/null || { echo "oras not in PATH" >&2; exit 2; }
 if (( SIGN )); then
   command -v cosign >/dev/null || { echo "cosign not in PATH (required for --sign)" >&2; exit 2; }
@@ -110,10 +124,6 @@ if (( SIGN )); then
 elif (( TLOG_UPLOAD )); then
   echo "--tlog-upload has no effect without --sign" >&2; exit 2
 fi
-
-# Resolve modules dir from the script's location, so callers can run
-# this from anywhere.
-MODULES_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # yaml-grep: extract a top-level YAML scalar by key (poor-man's parser
 # good enough for module.yaml — there are no nested mappings or quoted

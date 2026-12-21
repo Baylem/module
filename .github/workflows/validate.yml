@@ -86,6 +86,9 @@ jobs:
       - name: Test build.sh signing preconditions
         run: ./test-build-sh.sh
 
+      - name: Test build.sh rejects an unknown module name
+        run: ./test-build-sh-name.sh
+
       - name: Test validate.py directory layout rules
         run: ./test-validate-py.sh
 
