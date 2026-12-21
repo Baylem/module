@@ -1242,15 +1242,87 @@ def _unpinned(image_ref: str) -> str:
     return repo_part if ":" in repo_part.rsplit("/", 1)[-1] else f"{repo_part}:latest"
 
 
+# A plain MAJOR.MINOR.PATCH version line, optionally quoted, optionally
+# followed by a comment. module.yaml's is the top-level key; template.yaml's
+# is the key indented by exactly two spaces inside the `spec:` block, so a
+# deeper `version:` (a schema property, a spec.versions entry) never matches.
+_VERSION_VALUE = r"""(["']?)([0-9]+\.[0-9]+\.[0-9]+)\2([ \t]*|[ \t]+#.*)$"""
+_MODULE_VERSION_LINE_RE = re.compile(r"^(version:[ \t]+)" + _VERSION_VALUE)
+_SPEC_VERSION_LINE_RE = re.compile(r"^(  version:[ \t]+)" + _VERSION_VALUE)
+_SPEC_KEY_RE = re.compile(r"^spec:[ \t]*(?:#.*)?$")
+
+
+def bump_patch_version(text: str, *, in_spec: bool) -> tuple[str, str, str] | None:
+    """Add one to the patch number of the version line in a YAML file's text.
+
+    in_spec selects template.yaml's spec.version; otherwise the top-level
+    version of module.yaml. Returns (new_text, old_version, new_version), or
+    None when there is no such line holding a plain X.Y.Z version. Only that
+    line changes, so comments, quoting and line endings survive.
+    """
+    pattern = _SPEC_VERSION_LINE_RE if in_spec else _MODULE_VERSION_LINE_RE
+    lines = text.splitlines(keepends=True)
+    inside_spec = False
+    for index, line in enumerate(lines):
+        body = line.rstrip("\r\n")
+        if in_spec and body and not body.startswith((" ", "\t", "#")):
+            # Any other top-level line starts or ends the spec block.
+            inside_spec = _SPEC_KEY_RE.match(body) is not None
+            continue
+        if in_spec and not inside_spec:
+            continue
+        m = pattern.match(body)
+        if not m:
+            continue
+        prefix, quote, old, suffix = m.groups()
+        major, minor, patch = old.split(".")
+        new = f"{major}.{minor}.{int(patch) + 1}"
+        lines[index] = f"{prefix}{quote}{new}{quote}{suffix}{line[len(body):]}"
+        return "".join(lines), old, new
+    return None
+
+
+def bump_module_version(module_dir: Path, template_text: str) -> tuple[str, str, str, str]:
+    """Bump the patch version a module declares in both of its files.
+
+    Returns (module_yaml_text, template_yaml_text, old_version, new_version)
+    without writing anything. Raises ValueError unless module.yaml and
+    spec.version carry the same plain X.Y.Z version: guessing which of the two
+    is right would publish a module whose versions disagree.
+    """
+    module_path = module_dir / "module.yaml"
+    if not module_path.is_file():
+        raise ValueError("module.yaml is missing, so the module version cannot be bumped")
+    module_bump = bump_patch_version(module_path.read_bytes().decode("utf-8"), in_spec=False)
+    if module_bump is None:
+        raise ValueError("module.yaml has no plain X.Y.Z `version:` line to bump")
+    template_bump = bump_patch_version(template_text, in_spec=True)
+    if template_bump is None:
+        raise ValueError("template.yaml has no plain X.Y.Z `spec.version` line to bump")
+    module_text, module_old, new = module_bump
+    new_template_text, template_old, _ = template_bump
+    if module_old != template_old:
+        raise ValueError(
+            f"module.yaml version {module_old} and template.yaml spec.version "
+            f"{template_old} differ; make them match before pinning"
+        )
+    return module_text, new_template_text, module_old, new
+
+
 def pin_templates(module_dirs: list[Path]) -> int:
     """Rewrite each template.yaml's image refs to pinned digests, in place.
+
+    A module whose pin moved also gets its patch version bumped in module.yaml
+    and spec.version, because installs only pick up a changed template when the
+    version changes. When that bump is not possible nothing is written for the
+    module, so a module is never left with new digests under an old version.
 
     Deliberately line-based rather than a YAML round-trip: these templates
     carry substantial explanatory comments and deliberate formatting, and
     yaml.safe_load + yaml.dump would silently discard all of it.
     """
     digest_cache: dict[str, dict] = {}
-    changed_files = 0
+    bumped_modules = 0
     failures: list[str] = []
 
     for module_dir in module_dirs:
@@ -1258,7 +1330,8 @@ def pin_templates(module_dirs: list[Path]) -> int:
         if not template_path.exists():
             continue
 
-        lines = template_path.read_text().splitlines(keepends=True)
+        # Bytes, not read_text(): text mode would rewrite CRLF line endings.
+        lines = template_path.read_bytes().decode("utf-8").splitlines(keepends=True)
         out: list[str] = []
         edits: list[str] = []
 
@@ -1291,20 +1364,33 @@ def pin_templates(module_dirs: list[Path]) -> int:
             edits.append(f"    {ref}\n      -> {newref}")
 
         if edits:
-            template_path.write_text("".join(out))
-            changed_files += 1
+            try:
+                module_text, template_text, old, new = bump_module_version(module_dir, "".join(out))
+            except ValueError as exc:
+                failures.append(f"{module_dir.name}: {exc}")
+                print(f"== {module_dir.name} == NOT pinned: {exc}")
+                continue
+            # module.yaml first: if the second write fails, a rerun reports the mismatch.
+            (module_dir / "module.yaml").write_bytes(module_text.encode("utf-8"))
+            template_path.write_bytes(template_text.encode("utf-8"))
+            bumped_modules += 1
             print(f"== {module_dir.name} == ({len(edits)} ref(s) pinned)")
             for e in edits:
                 print(e)
+            print(f"    version {old} -> {new}")
         else:
             print(f"== {module_dir.name} == already pinned / no change")
 
     print("\n---")
-    print(f"PIN SUMMARY: {changed_files} template(s) rewritten.")
+    print(
+        f"PIN SUMMARY: {bumped_modules} module version(s) bumped, "
+        "each with its template rewritten."
+    )
     if failures:
-        # A ref that could not be resolved is left exactly as it was, so a
-        # partial run never writes a half-pinned or invented digest.
-        print(f"{len(failures)} ref(s) could NOT be resolved and were left untouched:")
+        # A ref that could not be resolved, or a module whose version could not
+        # be bumped, is left exactly as it was, so a partial run never writes an
+        # invented digest or a new digest under an old version.
+        print(f"{len(failures)} problem(s); the refs concerned were left untouched:")
         for f in failures:
             print(f"  {f}")
         return 1
@@ -1313,7 +1399,7 @@ def pin_templates(module_dirs: list[Path]) -> int:
 
 def discover_modules(root: Path, names: list[str] | None) -> list[Path]:
     if names:
-        return [Path(n) if Path(n).is_dir() else root / n for n in names]
+        return [Path(n).resolve() if Path(n).is_dir() else root / n for n in names]
     out = []
     for child in sorted(root.iterdir()):
         if child.is_dir() and (child / "template.yaml").exists():
@@ -1336,7 +1422,9 @@ def find_gp_module_bin(root: Path) -> str | None:
     return None
 
 
-def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str, list[Finding]], str | None]:
+def run_offline_validate(
+    gp_bin: str, module_dirs: list[Path]
+) -> tuple[dict[str | None, list[Finding]], str | None]:
     """Run `gp-module validate --json` and map its findings per module.
 
     gp-module exits non-zero whenever a module has an ERROR finding, so the
@@ -1361,17 +1449,35 @@ def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str
         return {}, f"gp-module validate (exit {res.returncode}) produced no JSON report: {tail}"
     if not isinstance(data, dict):
         return {}, "gp-module validate produced an unexpected JSON report"
-    offline_findings: dict[str, list[Finding]] = {}
+    offline_findings: dict[str | None, list[Finding]] = {}
     for mod in data.get("modules") or []:
-        offline_findings[mod.get("name")] = [
+        # setdefault: two report entries under one name (or under none) must
+        # not overwrite each other's findings.
+        offline_findings.setdefault(mod.get("name"), []).extend(
             Finding(
                 level=item.get("level", ERROR),
                 rule=item.get("ruleId", "offline-rule"),
                 message=f"{item.get('file')}:{item.get('line', 0)}: {item.get('message')}",
             )
             for item in mod.get("findings") or []
-        ]
+        )
     return offline_findings, None
+
+
+def unmatched_offline_findings(
+    offline_findings: dict[str | None, list[Finding]], scanned: set[str]
+) -> dict[str | None, list[Finding]]:
+    """gp-module findings reported under a name that no scanned module has.
+
+    The per-module report only prints findings whose name is a scanned module
+    folder, so anything else would vanish and leave the run green. Names with
+    no findings have nothing to lose and are ignored.
+    """
+    return {
+        name: findings
+        for name, findings in offline_findings.items()
+        if findings and name not in scanned
+    }
 
 
 def main(argv: list[str]) -> int:
@@ -1385,7 +1491,8 @@ Gameplane module validator.
 
 Options:
   --offline   Run offline static preflight validation via gp-module
-  --pin       Resolve and pin image digests in template.yaml
+  --pin       Resolve and pin image digests in template.yaml, and bump the
+              patch version of each module whose pin moved
   -h, --help  Show this help message
 """)
         return 0
@@ -1410,7 +1517,7 @@ Options:
             return 2
         return subprocess.run([gp_bin, "validate"] + [str(d) for d in module_dirs]).returncode
 
-    offline_findings: dict[str, list[Finding]] = {}
+    offline_findings: dict[str | None, list[Finding]] = {}
     offline_error: str | None = None
     if gp_bin and module_dirs:
         offline_findings, offline_error = run_offline_validate(gp_bin, module_dirs)
@@ -1420,6 +1527,7 @@ Options:
     cache: dict[str, dict] = {}
     any_error = False
     any_module = False
+    scanned: set[str] = set()
 
     clean, warn_only, errored = [], [], []
 
@@ -1429,6 +1537,7 @@ Options:
             print(f"== {module_dir.name} ==\n  SKIP: no template.yaml\n")
             continue
         any_module = True
+        scanned.add(module_dir.name)
         try:
             doc = yaml.safe_load(template_path.read_text())
         except yaml.YAMLError as exc:
@@ -1459,6 +1568,13 @@ Options:
         print(f"ERROR [gp-module] {offline_error}\n")
         any_error = True
 
+    for name, findings in unmatched_offline_findings(offline_findings, scanned).items():
+        print(f"ERROR [gp-module] findings for unknown module {name!r}:")
+        for f in findings:
+            print(f"  {f}")
+        print()
+        any_error = True
+
     print("---")
     print(
         f"SUMMARY: {len(clean)} clean, {len(warn_only)} warn-only, "
@@ -1469,7 +1585,6 @@ Options:
 
     if not any_module:
         print("No modules with a template.yaml were found.")
-        return 0
 
     return 1 if any_error else 0
 

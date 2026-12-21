@@ -86,6 +86,9 @@ jobs:
       - name: Test build.sh signing preconditions
         run: ./test-build-sh.sh
 
+      - name: Test build.sh rejects an unknown module name
+        run: ./test-build-sh-name.sh
+
       - name: Test validate.py directory layout rules
         run: ./test-validate-py.sh
 
@@ -94,6 +97,12 @@ jobs:
 
       - name: Test validate.py offline, module.yaml and layout coverage checks
         run: python3 test-validate-py-checks.py
+
+      - name: Test validate.py --pin digest and version rewrites
+        run: python3 test-validate-py-pin.py
+
+      - name: Test validate.py reports gp-module findings for unmatched names
+        run: python3 test-validate-py-offline-names.py
 
       - name: Check Palworld frame rate against an engine response
         run: python3 test-palworld-performance.py
