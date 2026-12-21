@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `mschnitzer/asa-linux-server:latest@sha256:0d69614f24da77e208b0ad453e1f5791fe2786fb8860269f8df5c26b527848f9`
+- **Base Image**: `mschnitzer/asa-linux-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Wine/Proton execution of the Windows/Linux UE5 dedicated server binary with SteamCMD synchronization at container startup.
 - **User & Execution Context**: Image user `gameserver` (UID `25000`), working directory `/home/gameserver`.

@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `cm2network/tf2:latest@sha256:39c03ecbee022350a13aec49c7948263c00b5a0d5874b72faf0f4193de863e7b`
+- **Base Image**: `cm2network/tf2:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Native Linux `srcds_run` dedicated server binary updated via SteamCMD.
 - **User & Execution Context**: UID `1000`, GID `1000`, working directory `/home/steam`.

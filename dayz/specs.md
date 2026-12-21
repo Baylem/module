@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `registry.godbleak.dev/godbleak/serverz:latest@sha256:5e8757beae763c862d08a9c08587c35211cda74ce399f7419492d7520adab4fe`
+- **Base Image**: `registry.godbleak.dev/godbleak/serverz:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: SteamCMD Linux dedicated server runner with Proton/Wine emulation layer managed by GodBleak/ServerZ wrapper.
 - **User & Execution Context**: Starts as root, manages runtime directories `/data`, `/install`, `/overrides`. Working directory `/`.

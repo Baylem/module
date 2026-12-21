@@ -7,7 +7,7 @@
 | Module, template and game ID | `minecraft-proxy` |
 | Module and template version | `1.1.0` |
 | Minimum Gameplane version | `0.4.1` |
-| Image | `itzg/mc-proxy:2026.12.0-java25@sha256:6df56c0442cbc1a6dc9c499ea75222b9c286cea2031771642c9548a296a03746` |
+| Image | `itzg/mc-proxy:2026.12.0-java25`, pinned by digest in `template.yaml` |
 | Linux architectures | `amd64`, `arm64` |
 | User, group and filesystem group | `1000` |
 | Working directory and `HOME` | `/server` |

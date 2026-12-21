@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `sknnr/zomboid-dedicated-server:latest@sha256:bcb7e2486214b93ee125051e888c87cfbe3aa2654897d944a6254272b7b0ab74`
+- **Base Image**: `sknnr/zomboid-dedicated-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Java/JVM dedicated server running under Linux with SteamCMD asset fetching.
 - **User & Execution Context**: Rootless execution with UID `10000`, GID `10000`, working directory `/home/steam`.

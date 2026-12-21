@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `ceifa/garrysmod:latest@sha256:7c96a32cb2820c7410cb2305ca7ff1b173bfd7c041ea26a8d6715fbc52187c3e`
+- **Base Image**: `ceifa/garrysmod:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Pre-baked Source dedicated server (`srcds_run`) container image.
 - **User & Execution Context**: Image user `gmod` (UID `1000`), working directory `/home/gmod/server`.

@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `thijsvanloef/palworld-server-docker:latest@sha256:4145c58737fcd9f9f03d35de6bf33c0008b829b65d3080822bc46830bdb38fdf`
+- **Base Image**: `thijsvanloef/palworld-server-docker:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Wrapper container that downloads and updates the Palworld Linux dedicated server files via SteamCMD at boot.
 - **User & Execution Context**: Starts as `root`, drops privileges via `gosu` to UID `1000` / GID `1000`. Working directory `/palworld`.

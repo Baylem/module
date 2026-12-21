@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `vinanrra/7dtd-server:latest@sha256:0aa521d9660cba22bb42d515a815bb08a18357a7da931ee805c8fcfa1e793910`
+- **Base Image**: `vinanrra/7dtd-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: LinuxGSM runner executing 7 Days to Die Unity dedicated server binaries with automated updates via SteamCMD.
 - **User & Execution Context**: Starts as root to run entrypoint scripts and drops privileges to LinuxGSM user `sdtdserver` (UID `1000`). Working directory `/home/sdtdserver`.

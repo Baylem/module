@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `wolveix/satisfactory-server:latest@sha256:e103700ae6ae4c50f19dac80eadb2a805c5b885e179ae2a40850e967bf189efd`
+- **Base Image**: `wolveix/satisfactory-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: SteamCMD auto-install on container boot with gosu privilege drop.
 - **User & Execution Context**: Image entrypoint drops to PUID 1000 / PGID 1000, working directory `/config`.
