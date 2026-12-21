@@ -1322,7 +1322,6 @@ def pin_templates(module_dirs: list[Path]) -> int:
     yaml.safe_load + yaml.dump would silently discard all of it.
     """
     digest_cache: dict[str, dict] = {}
-    changed_files = 0
     bumped_modules = 0
     failures: list[str] = []
 
@@ -1371,9 +1370,9 @@ def pin_templates(module_dirs: list[Path]) -> int:
                 failures.append(f"{module_dir.name}: {exc}")
                 print(f"== {module_dir.name} == NOT pinned: {exc}")
                 continue
-            template_path.write_bytes(template_text.encode("utf-8"))
+            # module.yaml first: if the second write fails, a rerun reports the mismatch.
             (module_dir / "module.yaml").write_bytes(module_text.encode("utf-8"))
-            changed_files += 1
+            template_path.write_bytes(template_text.encode("utf-8"))
             bumped_modules += 1
             print(f"== {module_dir.name} == ({len(edits)} ref(s) pinned)")
             for e in edits:
@@ -1384,8 +1383,8 @@ def pin_templates(module_dirs: list[Path]) -> int:
 
     print("\n---")
     print(
-        f"PIN SUMMARY: {changed_files} template(s) rewritten, "
-        f"{bumped_modules} module version(s) bumped."
+        f"PIN SUMMARY: {bumped_modules} module version(s) bumped, "
+        "each with its template rewritten."
     )
     if failures:
         # A ref that could not be resolved, or a module whose version could not
@@ -1400,7 +1399,7 @@ def pin_templates(module_dirs: list[Path]) -> int:
 
 def discover_modules(root: Path, names: list[str] | None) -> list[Path]:
     if names:
-        return [Path(n) if Path(n).is_dir() else root / n for n in names]
+        return [Path(n).resolve() if Path(n).is_dir() else root / n for n in names]
     out = []
     for child in sorted(root.iterdir()):
         if child.is_dir() and (child / "template.yaml").exists():
@@ -1423,7 +1422,9 @@ def find_gp_module_bin(root: Path) -> str | None:
     return None
 
 
-def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str, list[Finding]], str | None]:
+def run_offline_validate(
+    gp_bin: str, module_dirs: list[Path]
+) -> tuple[dict[str | None, list[Finding]], str | None]:
     """Run `gp-module validate --json` and map its findings per module.
 
     gp-module exits non-zero whenever a module has an ERROR finding, so the
@@ -1448,7 +1449,7 @@ def run_offline_validate(gp_bin: str, module_dirs: list[Path]) -> tuple[dict[str
         return {}, f"gp-module validate (exit {res.returncode}) produced no JSON report: {tail}"
     if not isinstance(data, dict):
         return {}, "gp-module validate produced an unexpected JSON report"
-    offline_findings: dict[str, list[Finding]] = {}
+    offline_findings: dict[str | None, list[Finding]] = {}
     for mod in data.get("modules") or []:
         # setdefault: two report entries under one name (or under none) must
         # not overwrite each other's findings.
@@ -1516,7 +1517,7 @@ Options:
             return 2
         return subprocess.run([gp_bin, "validate"] + [str(d) for d in module_dirs]).returncode
 
-    offline_findings: dict[str, list[Finding]] = {}
+    offline_findings: dict[str | None, list[Finding]] = {}
     offline_error: str | None = None
     if gp_bin and module_dirs:
         offline_findings, offline_error = run_offline_validate(gp_bin, module_dirs)

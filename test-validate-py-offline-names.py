@@ -4,10 +4,13 @@ No network and no gp-module build are needed: gp-module is stood in for by a
 small shell script.
 """
 
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import stat
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import validate
 
@@ -43,6 +46,18 @@ class UnmatchedFindingsTest(unittest.TestCase):
             findings, err = validate.run_offline_validate(str(path), [Path(tmp)])
         self.assertIsNone(err)
         self.assertEqual(len(findings[None]), 1)
+
+    def test_main_prints_and_fails_on_unmatched_findings(self):
+        out = StringIO()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            validate, "find_gp_module_bin", return_value="gp-module"
+        ), patch.object(
+            validate, "run_offline_validate", return_value=({"other": [_finding()]}, None)
+        ), redirect_stdout(out):
+            code = validate.main(["validate.py", tmp])
+        self.assertEqual(code, 1)
+        self.assertIn("unknown module 'other'", out.getvalue())
+        self.assertIn("broken", out.getvalue())
 
 
 if __name__ == "__main__":

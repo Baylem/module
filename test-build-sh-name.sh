@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-build-sh-name.sh — `build.sh push --name` must fail for an unknown module.
+# test-build-sh-name.sh: `build.sh push --name` must fail for an unknown module.
 #
 # It used to print "skip" and exit 0 having pushed nothing, so a typo looked
 # like a successful publish. These tests need no registry and no network: oras
