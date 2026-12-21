@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `ghcr.io/gameplanepanel/gameplane/farming-simulator-25:latest@sha256:4c88775823e48e1f20d8357d57c513edf777e1d7e8815716fa7421c7e47a2e76`
+- **Base Image**: `ghcr.io/gameplanepanel/gameplane/farming-simulator-25:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Headless Wine and dummy X11 (Xvfb) supervising the GIANTS dedicated server and web admin portal in a single-pod architecture (FR-012).
 - **User & Execution Context**: UID `1000`, GID `1000`, working directory is the mounted volume `/data/My Games/FarmingSimulator2025` (`GP_DATA_DIR`), where the user uploads the server files (`FarmingSimulator2025.exe`, `dedicatedServer.exe`). The entrypoint exits non-zero when they are missing.

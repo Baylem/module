@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `left4devops/l4d2:latest@sha256:66af49bae4f6a615393001078330196f565e9c8bd1d0eacdaf73cd923b3572c3`
+- **Base Image**: `left4devops/l4d2:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: SteamCMD-based Source Engine dedicated server (`srcds_linux`).
 - **User & Execution Context**: UID 1000, GID 1000, working directory `/home/steam`.

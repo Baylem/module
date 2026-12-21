@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `passivelemon/terraria-docker:terraria-latest@sha256:d60f280522d6c71079638b5036bdd6c4ac9f93c9f3250477ddb345fc2c6933f3`
+- **Base Image**: `passivelemon/terraria-docker:terraria-latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Standalone .NET 6 runtime server extracted and executed directly within container.
 - **User & Execution Context**: Root container execution (`/opt/terraria`).
