@@ -25,7 +25,7 @@ spec:
     an integrated web management portal. Remote control and state management
     use the web portal REST API.
 
-  image: ghcr.io/gameplanepanel/gameplane/farming-simulator-25:latest@sha256:2bab41d9c2c7f3b7f07980f15279f379a9ebdaee51cfd672ff163356e7860be6
+  image: ghcr.io/gameplanepanel/gameplane/farming-simulator-25:latest@sha256:a173f8652815b8945fc112485f841762545c7cddd143235cf837f22ec22cb106
 
   env:
     - name: HOME

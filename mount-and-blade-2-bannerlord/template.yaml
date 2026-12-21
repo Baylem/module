@@ -25,7 +25,7 @@ spec:
     skirmish, battle, and siege match hosting. Interactive console connects
     via container PTY stdin/stdout.
 
-  image: ghcr.io/gameplanepanel/gameplane/mount-and-blade-2-bannerlord:latest@sha256:58b06ecf28527ee1891f79b159cfb5a73ea4ea62e48e7beda76d83c7c95fecf9
+  image: ghcr.io/gameplanepanel/gameplane/mount-and-blade-2-bannerlord:latest@sha256:dd5dad3a5f91db06404bcf9ee80988985d3c279bdc335d307c0fb50187a8ff04
 
   security:
     runAsUser: 10000
