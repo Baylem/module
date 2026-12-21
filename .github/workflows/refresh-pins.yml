@@ -3,7 +3,9 @@ name: refresh image pins
 # Every module's default image is pinned to a digest, so upstream releases no
 # longer reach users on their own. This workflow is how they reach users
 # deliberately: it re-resolves each pinned tag to whatever digest it points at
-# today and opens a PR with the diff.
+# today and opens a PR with the diff. Each module whose pin moved also gets a
+# patch version bump in module.yaml and template.yaml, which is what makes
+# existing installs pick the new digest up.
 #
 # It NEVER pushes to master and NEVER auto-merges. A pin refresh means "the game
 # binary changes for everyone on next restart", which is exactly the event
@@ -112,11 +114,13 @@ jobs:
           # continuation line would terminate this YAML block scalar.
           git commit -as \
             -m "chore: refresh module image pins" \
-            -m "Re-resolved every pinned tag to its current digest. Review what actually moved before merging - each changed digest is a game binary that changes for every server on its next restart."
+            -m "Re-resolved every pinned tag to its current digest. Review what actually moved before merging - each changed digest is a game binary that changes for every server on its next restart. Each module whose pin moved also gets a patch version bump, which is what makes installs pick it up."
           git push origin "$BRANCH"
           {
             echo "Automated pin refresh. **Each changed digest changes the game binary**"
             echo "for every server using that module on its next pod restart."
+            echo "Each module whose pin moved also gets a patch version bump, which is"
+            echo "what makes installs pick it up."
             echo
             echo "## Pinner output"
             echo '```'

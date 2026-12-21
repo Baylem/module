@@ -9,8 +9,10 @@ check that runs).
 
 Modules use the official public game server image when one exists, and a
 custom image only when none works. Default images are pinned by digest:
-`python3 validate.py --pin` re-resolves them, and the weekly
-`refresh image pins` workflow opens a PR with whatever moved.
+`python3 validate.py --pin` re-resolves them and bumps the patch version of each
+module whose pin moved (installs only pick up a changed template when the
+version changes), and the weekly `refresh image pins` workflow opens a PR with
+whatever moved.
 
 Use the [Minecraft Proxy module](minecraft-proxy/) to route Minecraft Java
 players to backend servers through Velocity, Waterfall, or BungeeCord.
