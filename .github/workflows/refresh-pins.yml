@@ -55,7 +55,6 @@ jobs:
         run: pip install --disable-pip-version-check --user pyyaml
 
       - name: Re-resolve every pinned tag
-        id: pin
         # `--pin` exits non-zero when a ref could not be resolved. It leaves
         # those refs untouched rather than writing a guessed digest, so a
         # partial refresh is still a safe diff — surface it in the PR body
@@ -63,7 +62,6 @@ jobs:
         run: |
           set +e
           python3 validate.py --pin | tee /tmp/pin.log
-          echo "exit=$?" >> "$GITHUB_OUTPUT"
 
       - name: Check for changes
         id: diff
