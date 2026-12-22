@@ -54,4 +54,4 @@ Server roles (`SERVER_ROLE_*`) are set through the image's environment variables
 
 ## 7. Lifecycle & Graceful Shutdown
 
-- No stop command: there is no console to send one over. The server saves on a clean shutdown; allow at least 90 seconds of termination grace so the save completes.
+- No stop command: there is no console to send one over. The server saves on a clean shutdown; `spec.terminationGracePeriodSeconds: 90` gives that save time to complete (Gameplane 0.6.4 or newer; older versions ignore the field and use 30 seconds).
