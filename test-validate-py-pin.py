@@ -175,6 +175,29 @@ class PinTest(unittest.TestCase):
         self.assertIn(f"example/other:2@{OLD}", template_yaml)
         self.assertIn("example/other:2", out)
 
+    def test_flow_mapping_images_are_pinned(self):
+        # customVersion lists its images as one-line flow mappings.
+        template = (
+            "spec:\n  version: 1.2.3\n"
+            "  customVersion:\n"
+            "    images:\n"
+            '      - {{ below: "1.17", image: example/game:1@{digest} }}\n'
+            "      - {{ image: example/game:1@{digest}, below: '26' }} # kept\n"
+            "    snapshotImages:\n"
+            "      - {{image: example/game:1@{digest}}}\n"
+            "      - {{ image: example/game:preview }} # gameplane:floating\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            module_dir = _write_module(tmp, "demo", MODULE_YAML, template.format(digest=OLD))
+            code, _ = _pin([module_dir], {"example/game:1": NEW})
+            template_yaml = _read(module_dir, "template.yaml")
+            self.assertIn("version: 1.2.4 #", _read(module_dir, "module.yaml"))
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            template_yaml,
+            template.format(digest=NEW).replace("version: 1.2.3", "version: 1.2.4"),
+        )
+
     def test_quotes_and_line_endings_are_kept(self):
         module_yaml = 'name: demo\r\nversion: "1.2.9"\r\n'
         template = f"spec:\r\n  version: '1.2.9'\r\n  image: example/game:1@{OLD}\r\n"

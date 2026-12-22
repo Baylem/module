@@ -1218,6 +1218,12 @@ def validate_module(spec: dict, cache: dict[str, dict], module_dir: Path | None 
 # sequence dash, capturing any trailing comment so it survives the rewrite.
 _IMAGE_LINE_RE = re.compile(r"^(\s*(?:-\s+)?image:\s*)(\S+)(\s*(?:#.*)?)$")
 
+# The same for a one-line flow mapping, the form customVersion.images uses:
+# `- { below: "1.17", image: repo:tag@sha256:… }`. One image per line.
+_FLOW_IMAGE_LINE_RE = re.compile(
+    r"^(\s*-\s+\{(?:[^#]*,)?\s*image:\s*)([^\s,{}]+)(\s*[,}].*)$"
+)
+
 # Opt-out marker: an image line carrying this trailing comment is left
 # floating by pin mode. It exists because a module may deliberately offer a
 # moving channel the user picks by name -- factorio's "Experimental",
@@ -1336,7 +1342,8 @@ def pin_templates(module_dirs: list[Path]) -> int:
         edits: list[str] = []
 
         for line in lines:
-            m = _IMAGE_LINE_RE.match(line.rstrip("\n"))
+            body = line.rstrip("\n")
+            m = _IMAGE_LINE_RE.match(body) or _FLOW_IMAGE_LINE_RE.match(body)
             if not m:
                 out.append(line)
                 continue
