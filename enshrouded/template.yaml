@@ -8,7 +8,7 @@ metadata:
 spec:
   displayName: Enshrouded
   game: enshrouded
-  version: 1.1.0
+  version: 1.1.1
   categories: [Survival, Co-op, Building, Adventure]
   accentColor: "#2a4b7c"
   description: Enshrouded dedicated server.
@@ -47,6 +47,9 @@ spec:
   resources:
     requests: {cpu: "2", memory: 8Gi}
     limits: {cpu: "4", memory: 16Gi}
+  # The server saves on a clean shutdown, which can take longer than
+  # Kubernetes' default of 30s.
+  terminationGracePeriodSeconds: 90
   # No remote console of any kind (no RCON, no stdin), so no capabilities
   # block and no actions — there is no transport to run a command over.
   rcon:

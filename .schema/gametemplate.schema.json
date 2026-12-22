@@ -2594,6 +2594,13 @@
           },
           "type": "object"
         },
+        "terminationGracePeriodSeconds": {
+          "description": "TerminationGracePeriodSeconds is how long Kubernetes waits after asking\nthe game container to stop (SIGTERM) before killing it (SIGKILL). Set it\nfor games that need longer than the Kubernetes default of 30s to save.\nGameServer.spec.terminationGracePeriodSeconds overrides it for one\nserver.",
+          "format": "int64",
+          "maximum": 600,
+          "minimum": 1,
+          "type": "integer"
+        },
         "version": {
           "description": "Version is the template revision (e.g. \"1.0.0\"). Bump when changing\ndefaults in ways that existing GameServers should opt into.",
           "minLength": 1,

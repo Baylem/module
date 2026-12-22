@@ -29,7 +29,7 @@ env:
   # and i18n-check (module locale checks) are both built from this
   # GameplanePanel/Gameplane commit. Bump it when the module or locale rules
   # change there.
-  GAMEPLANE_REF: f90b33eecc5cb6b454a4bebcd581486640e45882 # master
+  GAMEPLANE_REF: 151370e06a3ec9e6c68da5a0886559b69b064046 # GameplanePanel/Gameplane#1354
 
 jobs:
   validate:

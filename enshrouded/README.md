@@ -33,7 +33,7 @@ Default PVC is 25 GiB at `/opt/enshrouded`. The server automatically saves every
 
 ## Backups
 
-A backup of the whole mount restores cleanly onto a fresh pod. Allow at least 90 seconds for a graceful shutdown during pod termination to ensure saves complete properly.
+A backup of the whole mount restores cleanly onto a fresh pod. The template gives the server 90 seconds to save and exit when its pod stops (`terminationGracePeriodSeconds`, Gameplane 0.6.4 or newer; older versions use 30 seconds). To allow more, set **Shutdown grace period** in the server's Lifecycle settings.
 
 ## Resources
 

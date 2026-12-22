@@ -70,6 +70,7 @@ Declared ports under `spec.ports`:
         - "save"
   ```
 - **Signal Handling**: Container traps `SIGINT`/`SIGTERM` to initiate clean world persistence.
+- **Shutdown Time (`spec.terminationGracePeriodSeconds`)**: 120 seconds, the time the image's own Compose example allows (Gameplane 0.6.4 or newer; older versions ignore the field and use 30 seconds).
 
 ---
 
