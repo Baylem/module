@@ -23,7 +23,7 @@ spec:
   displayName: Minecraft (Java Edition)
   game: minecraft-java
   # Kept in lockstep with module.yaml's bundle version from 2.5.0 onward.
-  version: 2.16.1
+  version: 2.16.2
   categories: [Sandbox, Survival, Building, Modded, Creative]
   # Brand color the dashboard tints this game's icon/accents with.
   accentColor: "#5b9a3e"
@@ -586,14 +586,14 @@ spec:
       - { loader: fabric, displayName: Fabric, env: [{ name: TYPE, value: FABRIC }] }
       - { loader: quilt, displayName: Quilt, env: [{ name: TYPE, value: QUILT }] }
     images:
-      - { below: "1.17", image: itzg/minecraft-server:java8-multiarch@sha256:d29dddde92fe6811f90d430b10ff6b382121533000992673fb5f8a316cc2e5e6 }
-      - { below: "1.20.5", image: itzg/minecraft-server:java17@sha256:bc3a9368c380398965b9221838f96c69ad07829ab0610adeacd9af123e6c0dfc }
-      - { below: "26", image: itzg/minecraft-server:java21@sha256:f71555873bdaa6f4b663563de58678cca334bc51bdfbe548f7958ee9f516cf4a }
-      - { image: itzg/minecraft-server:java25@sha256:718d0640fe134bd412a8accbe3fc6dfa5e296655e7fda2694d635d7f7a51c5df }
+      - { below: "1.17", image: itzg/minecraft-server:java8-multiarch@sha256:124ddb8bae1989ac41a27243c3fc6b05f780bb74d5da4bf03da661f92934dc76 }
+      - { below: "1.20.5", image: itzg/minecraft-server:java17@sha256:703892d4f804108982f6669fcd0494c81b8f1fb40a8d7cbbefdf7bb6a7a7aa69 }
+      - { below: "26", image: itzg/minecraft-server:java21@sha256:2bb7b8bd86288053939acaf1137960ea03e4f8194b667a8427a124e8d8aa0992 }
+      - { image: itzg/minecraft-server:java25@sha256:e44d2a0cf87c724118efbe88ef4cd167104fc0c216b95942f1bd83ff06b6c529 }
     snapshotImages:
-      - { below: "21w19", image: itzg/minecraft-server:java8-multiarch@sha256:d29dddde92fe6811f90d430b10ff6b382121533000992673fb5f8a316cc2e5e6 }
-      - { below: "24w14", image: itzg/minecraft-server:java17@sha256:bc3a9368c380398965b9221838f96c69ad07829ab0610adeacd9af123e6c0dfc }
-      - { image: itzg/minecraft-server:java21@sha256:f71555873bdaa6f4b663563de58678cca334bc51bdfbe548f7958ee9f516cf4a }
+      - { below: "21w19", image: itzg/minecraft-server:java8-multiarch@sha256:124ddb8bae1989ac41a27243c3fc6b05f780bb74d5da4bf03da661f92934dc76 }
+      - { below: "24w14", image: itzg/minecraft-server:java17@sha256:703892d4f804108982f6669fcd0494c81b8f1fb40a8d7cbbefdf7bb6a7a7aa69 }
+      - { image: itzg/minecraft-server:java21@sha256:2bb7b8bd86288053939acaf1137960ea03e4f8194b667a8427a124e8d8aa0992 }
   capabilities:
     players:
       kick: "kick {{.Player}}{{if .Reason}} {{.Reason}}{{end}}"
