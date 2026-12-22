@@ -17,7 +17,7 @@ metadata:
 spec:
   displayName: FiveM
   game: fivem
-  version: 1.0.1
+  version: 1.0.2
   categories: [Roleplay, Multiplayer, Sandbox]
   accentColor: "#ea580c"
   description: |

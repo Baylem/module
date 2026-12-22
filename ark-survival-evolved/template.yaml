@@ -20,7 +20,7 @@ metadata:
 spec:
   displayName: "ARK: Survival Evolved"
   game: ark-survival-evolved
-  version: 2.0.3
+  version: 2.0.4
   requiredNodeArchitecture: amd64
   categories: [Survival, Open World, Multiplayer, Dinosaurs]
   accentColor: "#00b2e2"

@@ -44,7 +44,7 @@ metadata:
 spec:
   displayName: 7 Days to Die
   game: 7-days-to-die
-  version: 2.1.0
+  version: 2.1.1
   categories: [Survival, Horror, Co-op, Shooter]
   accentColor: "#8b0000"
   description: |

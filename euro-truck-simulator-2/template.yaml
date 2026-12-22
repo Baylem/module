@@ -17,7 +17,7 @@ metadata:
 spec:
   displayName: Euro Truck Simulator 2
   game: euro-truck-simulator-2
-  version: 1.0.1
+  version: 1.0.2
   categories: [Simulation, Driving, Multiplayer]
   accentColor: "#3b82f6"
   description: |

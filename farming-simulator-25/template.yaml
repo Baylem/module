@@ -17,7 +17,7 @@ metadata:
 spec:
   displayName: Farming Simulator 25
   game: farming-simulator-25
-  version: 1.0.1
+  version: 1.0.2
   categories: [Simulation, Agriculture, Co-op]
   accentColor: "#84cc16"
   description: |
