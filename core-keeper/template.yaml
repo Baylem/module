@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../.schema/gametemplate.schema.json
+# Gameplane GameTemplate for Core Keeper (dedicated server).
+#
+# Backed by escaping/core-keeper-dedicated, which installs the Linux server
+# with SteamCMD. SERVER_PORT is set, so players join by address; the server
+# answers Steam queries on the next port up. It has no console and no RCON.
+# Worlds and settings live on the data volume, the install on its own volume.
+#
+# Cluster-scoped; apply once per cluster:
+#     kubectl apply -f modules/core-keeper/template.yaml
+
+apiVersion: gameplane.local/v1alpha1
+kind: GameTemplate
+metadata:
+  name: core-keeper
+  labels:
+    gameplane.local/module: core-keeper
+spec:
+  displayName: "Core Keeper"
+  game: core-keeper
+  version: 1.0.0
+  categories: [Survival, Sandbox, Co-op, Adventure]
+  accentColor: "#3f6fb5"
+  description: |
+    Core Keeper dedicated server using
+    [escaping/core-keeper-dedicated](https://github.com/escapingnetwork/core-keeper-dedicated).
+    Players join by address and password. The log prints a line that fills in
+    the whole join form when pasted.
+
+  image: escaping/core-keeper-dedicated:v2.8.1@sha256:87fa7925596264e1460cb6c7c128e9d39ac5445206e04e587993b5d4afa7c90f
+
+  versions:
+    - id: v2-8-1
+      displayName: "Image v2.8.1"
+      image: escaping/core-keeper-dedicated:v2.8.1@sha256:87fa7925596264e1460cb6c7c128e9d39ac5445206e04e587993b5d4afa7c90f
+      default: true
+    - id: v2-7-2
+      displayName: "Image v2.7.2"
+      image: escaping/core-keeper-dedicated:v2.7.2@sha256:57a339c3d47bdeee1908c80400806783292a9f01a232ca1906eadd8b9f578a30
+    - id: latest
+      displayName: "Latest (moves on restart)"
+      image: escaping/core-keeper-dedicated:latest  # gameplane:floating
+
+  env:
+    # Turns direct connect on. Must match the game port below.
+    - name: SERVER_PORT
+      value: "27015"
+
+  ports:
+    - name: game
+      containerPort: 27015
+      protocol: UDP
+      advertise: true
+    - name: query
+      containerPort: 27016
+      protocol: UDP
+      advertise: false
+
+  storage:
+    # Worlds, admins, bans and server settings.
+    size: 5Gi
+    mountPath: /home/steam/core-keeper-data
+    extra:
+      # The game install, downloaded again when missing.
+      - name: serverfiles
+        mountPath: /home/steam/core-keeper-dedicated
+        size: 5Gi
+        backupRole: rebuildable
+
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {cpu: "2", memory: 4Gi}
+
+  # The image starts as root and drops to 1000:1000.
+  security:
+    fsGroup: 1000
+
+  terminationGracePeriodSeconds: 60
+
+  rcon:
+    protocol: none
+  consoleMode: none
+
+  probes:
+    readiness:
+      # Ready once the query port 27016 (0x6988) is bound.
+      exec:
+        command: ["sh", "-c", "grep -qsE ':6988 ' /proc/net/udp /proc/net/udp6"]
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      failureThreshold: 30
+
+  capabilities:
+    players:
+      query:
+        protocol: a2s
+        port: 27016
+
+  configSchema:
+    - name: WORLD_NAME
+      displayName: World name
+      type: string
+      required: true
+      default: "Gameplane Core Keeper"
+    - name: PASSWORD
+      displayName: Server password
+      description: Up to 28 characters. When empty, the server makes a random one at each start and prints it in the log.
+      type: password
+    - name: MAX_PLAYERS
+      displayName: Max players
+      type: int
+      default: "10"
+    - name: WORLD_MODE
+      displayName: World mode
+      description: A world cannot switch between Creative and the other modes later.
+      type: enum
+      enum: [Normal, Hard, Creative, Casual]
+      default: Normal
+    - name: WORLD_SEED
+      displayName: World seed
+      description: Used only when the world is created.
+      type: string
+    - name: WORLD_INDEX
+      displayName: World slot
+      description: Which saved world to run. A new number creates a new world.
+      type: int
+      default: "0"
+    - name: ALLOW_ONLY_PLATFORM
+      displayName: Limit to one platform
+      description: "Steam, Epic, Microsoft or GOG. Leave empty to allow all."
+      type: string
