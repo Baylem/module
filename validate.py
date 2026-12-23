@@ -1117,6 +1117,11 @@ LAYOUT_ENFORCED_MODULES = {
     "minecraft-proxy",
     "nuclear-option",
     "v-rising",
+    "minecraft-bedrock",
+    "conan-exiles",
+    "unturned",
+    "core-keeper",
+    "vintage-story",
 }
 
 
