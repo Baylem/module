@@ -1,0 +1,246 @@
+# yaml-language-server: $schema=../.schema/gametemplate.schema.json
+# Gameplane GameTemplate for Minecraft: Bedrock Edition.
+#
+# Backed by itzg/minecraft-bedrock-server, which downloads Mojang's own server
+# at first start. Current servers no longer speak RakNet: a client first makes
+# an HTTP request to TCP 19132, the server answers with the UDP address to use,
+# and play then runs over UDP. Both ports must reach the server, and the UDP
+# address it announces must be the one players can reach (SERVER_UDP_PORTS).
+#
+# Cluster-scoped; apply once per cluster:
+#     kubectl apply -f modules/minecraft-bedrock/template.yaml
+
+apiVersion: gameplane.local/v1alpha1
+kind: GameTemplate
+metadata:
+  name: minecraft-bedrock
+  labels:
+    gameplane.local/module: minecraft-bedrock
+spec:
+  displayName: "Minecraft: Bedrock Edition"
+  game: minecraft-bedrock
+  version: 1.0.0
+  categories: [Sandbox, Survival, Creative]
+  accentColor: "#3c8527"
+  description: |
+    Minecraft: Bedrock Edition dedicated server using
+    [itzg/minecraft-bedrock-server](https://github.com/itzg/docker-minecraft-bedrock-server).
+    For consoles, phones, tablets and Windows; Java Edition players cannot join.
+    Behind a NodePort or a router, set **Public UDP address**.
+    Running the server means accepting the
+    [Minecraft EULA](https://www.minecraft.net/eula).
+
+  image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
+
+  versions:
+    - id: latest
+      displayName: "Latest release"
+      image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
+      default: true
+      env:
+        - name: VERSION
+          value: LATEST
+    - id: preview
+      displayName: "Latest preview"
+      image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
+      env:
+        - name: VERSION
+          value: PREVIEW
+
+  env:
+    - name: EULA
+      value: "TRUE"
+
+  ports:
+    # Join handshake (HTTP).
+    - name: game
+      containerPort: 19132
+      protocol: TCP
+      advertise: true
+    # Gameplay. One UDP port is shared by every client.
+    - name: game-udp
+      containerPort: 19132
+      protocol: UDP
+      advertise: true
+
+  storage:
+    size: 5Gi
+    mountPath: /data
+
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {cpu: "2", memory: 2Gi}
+
+  # The image starts as root and drops to the owner of /data.
+  security:
+    fsGroup: 1000
+
+  # Commands are typed on the server's stdin; there is no RCON. On SIGTERM the
+  # image types "stop" itself, which saves the world, so no stop is declared.
+  rcon:
+    protocol: none
+  consoleMode: pty
+
+  probes:
+    readiness:
+      exec:
+        command: ["mc-monitor", "status-bedrock", "--host", "127.0.0.1", "--port", "19132"]
+      initialDelaySeconds: 15
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+
+  capabilities:
+    actions:
+      - id: broadcast
+        displayName: Broadcast message
+        icon: megaphone
+        group: Server
+        transport: stdin
+        command: 'say {{.Params.message}}'
+        params:
+          - name: message
+            displayName: Message
+            type: string
+            required: true
+      - id: list-players
+        displayName: List players
+        description: The answer appears in the Console tab.
+        icon: users
+        group: Players
+        transport: stdin
+        command: 'list'
+      - id: set-time
+        displayName: Set time
+        icon: clock
+        group: World
+        transport: stdin
+        command: 'time set {{.Params.time}}'
+        params:
+          - name: time
+            displayName: Time of day
+            type: enum
+            enum: [day, noon, night, midnight]
+            default: day
+            required: true
+      - id: set-weather
+        displayName: Set weather
+        icon: cloud-rain
+        group: World
+        transport: stdin
+        command: 'weather {{.Params.weather}}'
+        params:
+          - name: weather
+            displayName: Weather
+            type: enum
+            enum: [clear, rain, thunder]
+            default: clear
+            required: true
+      - id: set-difficulty
+        displayName: Set difficulty
+        icon: swords
+        group: World
+        transport: stdin
+        command: 'difficulty {{.Params.difficulty}}'
+        params:
+          - name: difficulty
+            displayName: Difficulty
+            type: enum
+            enum: [normal, peaceful, easy, hard]
+            default: normal
+            required: true
+      - id: allow-player
+        displayName: Add to allow list
+        icon: user-plus
+        group: Players
+        transport: stdin
+        command: 'allowlist add "{{.Params.player}}"'
+        params:
+          - name: player
+            displayName: Gamertag
+            type: string
+            required: true
+      - id: disallow-player
+        displayName: Remove from allow list
+        icon: user-minus
+        group: Players
+        transport: stdin
+        command: 'allowlist remove "{{.Params.player}}"'
+        params:
+          - name: player
+            displayName: Gamertag
+            type: string
+            required: true
+      - id: kick-player
+        displayName: Kick player
+        icon: user-minus
+        group: Players
+        transport: stdin
+        command: 'kick "{{.Params.player}}" {{.Params.reason}}'
+        params:
+          - name: player
+            displayName: Gamertag
+            type: string
+            required: true
+          - name: reason
+            displayName: Reason
+            type: string
+            default: "No reason given"
+            required: true
+
+  configSchema:
+    - name: SERVER_NAME
+      displayName: Server name
+      type: string
+      required: true
+      default: "Gameplane Bedrock"
+    - name: SERVER_UDP_PORTS
+      displayName: Public UDP address
+      description: >-
+        Where players reach the game-udp port. Keep 19132 when players reach
+        that port on the server's own address. Otherwise use
+        publicIP:publicPort:19132, for example 203.0.113.10:31132:19132.
+      type: string
+      default: "19132"
+    - name: GAMEMODE
+      displayName: Game mode
+      type: enum
+      enum: [survival, creative, adventure]
+      default: survival
+    - name: DIFFICULTY
+      displayName: Difficulty
+      type: enum
+      enum: [peaceful, easy, normal, hard]
+      default: easy
+    - name: MAX_PLAYERS
+      displayName: Max players
+      type: int
+      default: "10"
+    - name: ALLOW_LIST
+      displayName: Allow list only
+      description: Only players on the allow list can join. Add them with the Add to allow list action.
+      type: bool
+      default: "false"
+    - name: ONLINE_MODE
+      displayName: Require Xbox sign-in
+      description: Off lets anyone use any name. Keep it on for a server on the internet.
+      type: bool
+      default: "true"
+    - name: LEVEL_NAME
+      displayName: World
+      description: World folder. A new name creates a new world.
+      type: string
+      default: "Bedrock level"
+    - name: LEVEL_SEED
+      displayName: World seed
+      description: Used only when the world is created.
+      type: string
+    - name: ALLOW_CHEATS
+      displayName: Allow cheats
+      type: bool
+      default: "false"
+    - name: VIEW_DISTANCE
+      displayName: View distance
+      description: In chunks. 5 or more.
+      type: int
+      default: "32"
