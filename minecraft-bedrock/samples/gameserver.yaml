@@ -1,0 +1,27 @@
+apiVersion: gameplane.local/v1alpha1
+kind: GameServer
+metadata:
+  name: minecraft-bedrock-01
+  namespace: gameplane-games
+spec:
+  templateRef:
+    name: minecraft-bedrock
+
+  config:
+    SERVER_NAME: "Gameplane Bedrock"
+    SERVER_UDP_PORTS: "203.0.113.10:31132:19132"
+
+  networking:
+    expose: NodePort
+    portOverrides:
+      - name: game
+        nodePort: 31132
+      - name: game-udp
+        nodePort: 31132
+
+  storage:
+    size: 5Gi
+
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits:   { cpu: 2, memory: 2Gi }

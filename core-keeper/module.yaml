@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../.schema/module.schema.json
+apiVersion: gameplane.local/module/v1
+name: core-keeper
+displayName: "Core Keeper"
+version: 1.0.0
+game: core-keeper
+categories: [Survival, Sandbox, Co-op, Adventure]
+summary: Core Keeper dedicated server (escaping/core-keeper-dedicated) with direct connect.
+homepage: https://store.steampowered.com/app/1621690/Core_Keeper/
+license: MIT
+gameplaneMinVersion: 0.6.4

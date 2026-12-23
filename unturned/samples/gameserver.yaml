@@ -1,0 +1,27 @@
+apiVersion: gameplane.local/v1alpha1
+kind: GameServer
+metadata:
+  name: unturned-01
+  namespace: gameplane-games
+spec:
+  templateRef:
+    name: unturned
+
+  config:
+    NAME: "Gameplane Unturned"
+    GSLT: "REPLACE-WITH-YOUR-TOKEN"
+
+  networking:
+    expose: NodePort
+    portOverrides:
+      - name: query
+        nodePort: 31115
+      - name: game
+        nodePort: 31116
+
+  storage:
+    size: 10Gi
+
+  resources:
+    requests: { cpu: 1, memory: 2Gi }
+    limits:   { cpu: 2, memory: 4Gi }

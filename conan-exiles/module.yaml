@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../.schema/module.schema.json
+apiVersion: gameplane.local/module/v1
+name: conan-exiles
+displayName: "Conan Exiles"
+version: 1.0.0
+game: conan-exiles
+categories: [Survival, Building, PvP, Co-op]
+summary: Conan Exiles dedicated server (ipshosting/conan), native Linux, with Source RCON.
+homepage: https://www.conanexiles.com/
+license: MIT
+gameplaneMinVersion: 0.6.4
