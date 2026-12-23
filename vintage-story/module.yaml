@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../.schema/module.schema.json
+apiVersion: gameplane.local/module/v1
+name: vintage-story
+displayName: "Vintage Story"
+version: 1.0.0
+game: vintage-story
+categories: [Survival, Sandbox, Building, Co-op]
+summary: Vintage Story dedicated server (ralnoc/vintagestory) with a console over RCON.
+homepage: https://www.vintagestory.at/
+license: MIT
+gameplaneMinVersion: 0.6.4

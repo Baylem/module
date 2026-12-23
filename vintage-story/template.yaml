@@ -1,0 +1,199 @@
+# yaml-language-server: $schema=../.schema/gametemplate.schema.json
+# Gameplane GameTemplate for Vintage Story (dedicated server).
+#
+# Backed by ralnoc/vintagestory, which carries the server files in the image,
+# so the image tag is the game version. The game has no RCON of its own:
+# VS_RCON_ENABLED makes the image download the VintageRCon mod at start.
+# That mod also starts a web console on port 5000 with a default login, so it is
+# bound to 127.0.0.1 here and no port is declared for it.
+# Commands over RCON take no leading slash.
+#
+# Cluster-scoped; apply once per cluster:
+#     kubectl apply -f modules/vintage-story/template.yaml
+
+apiVersion: gameplane.local/v1alpha1
+kind: GameTemplate
+metadata:
+  name: vintage-story
+  labels:
+    gameplane.local/module: vintage-story
+spec:
+  displayName: "Vintage Story"
+  game: vintage-story
+  version: 1.0.0
+  categories: [Survival, Sandbox, Building, Co-op]
+  accentColor: "#8a6d3b"
+  description: |
+    Vintage Story dedicated server using
+    [ralnoc/vintagestory](https://hub.docker.com/r/ralnoc/vintagestory).
+    The game version must match the players' version. Console, broadcast and
+    moderation go through the VintageRCon mod, downloaded at start.
+
+  image: ralnoc/vintagestory:1.22.8@sha256:566b6ea8c5204adb6ebc1e510ca16f4ca33658b0469ca0919c34cfc077e9037b
+
+  versions:
+    - id: 1-22-8
+      displayName: "1.22.8"
+      image: ralnoc/vintagestory:1.22.8@sha256:566b6ea8c5204adb6ebc1e510ca16f4ca33658b0469ca0919c34cfc077e9037b
+      default: true
+    - id: 1-22-7
+      displayName: "1.22.7"
+      image: ralnoc/vintagestory:1.22.7@sha256:1772d4254ef09dfbc5b0d4beff6c297fc32669b8e0fadc78647fcf7c2eb9937c
+    - id: latest
+      displayName: "Latest (moves on restart)"
+      image: ralnoc/vintagestory:latest  # gameplane:floating
+
+  requiredNodeArchitecture: amd64
+
+  env:
+    - name: VS_RCON_ENABLED
+      value: "true"
+    - name: VS_RCON_CLIENT_CFG_SERVER_HOST
+      value: "127.0.0.1"
+    # Rebuilds serverconfig.json from these settings at each start. Without
+    # it, the settings below apply only to the very first start.
+    - name: FORCE_REGENERATE_CONFIG
+      value: "true"
+
+  ports:
+    - name: game
+      containerPort: 42420
+      protocol: TCP
+      advertise: true
+    - name: game-udp
+      containerPort: 42420
+      protocol: UDP
+      advertise: true
+
+  storage:
+    size: 10Gi
+    mountPath: /vintagestory/data
+
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {cpu: "4", memory: 6Gi}
+
+  # The image starts as root and drops to 1100:1100.
+  security:
+    fsGroup: 1100
+
+  # The image waits up to 30s for the world save.
+  terminationGracePeriodSeconds: 60
+
+  rcon:
+    protocol: source
+    port: 42425
+    passwordEnv: VS_RCON_SERVER_CFG_PASSWORD
+
+  probes:
+    readiness:
+      # Ready once the server LISTENs on 42420 (0xA5B4), its last start step.
+      exec:
+        command: ["sh", "-c", "grep -qsE ':A5B4 [0-9A-F]+:[0-9A-F]{4} 0A' /proc/net/tcp /proc/net/tcp6"]
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      failureThreshold: 30
+
+  capabilities:
+    actions:
+      - id: broadcast
+        displayName: Broadcast message
+        icon: megaphone
+        group: Server
+        command: 'announce {{.Params.message}}'
+        params:
+          - name: message
+            displayName: Message
+            type: string
+            required: true
+      - id: save-world
+        displayName: Save world
+        icon: save
+        group: World
+        command: 'autosavenow'
+      - id: list-players
+        displayName: List players
+        icon: users
+        group: Players
+        command: 'list clients'
+      - id: set-time
+        displayName: Set time
+        icon: clock
+        group: World
+        command: 'time set {{.Params.time}}'
+        params:
+          - name: time
+            displayName: Time of day
+            type: enum
+            enum: [day, night]
+            default: day
+            required: true
+      - id: kick-player
+        displayName: Kick player
+        icon: user-minus
+        group: Players
+        command: 'kick {{.Params.player}} {{.Params.reason}}'
+        params:
+          - name: player
+            displayName: Player name
+            type: string
+            required: true
+          - name: reason
+            displayName: Reason
+            type: string
+            default: "No reason given"
+            required: true
+      - id: make-operator
+        displayName: Make operator
+        description: Gives a player every permission.
+        icon: shield
+        group: Players
+        danger: true
+        confirm: true
+        command: 'op {{.Params.player}}'
+        params:
+          - name: player
+            displayName: Player name
+            type: string
+            required: true
+      - id: server-stats
+        displayName: Server stats
+        icon: activity
+        group: Server
+        command: 'stats'
+
+  configSchema:
+    - name: VS_CFG_SERVER_NAME
+      displayName: Server name
+      type: string
+      required: true
+      default: "Gameplane Vintage Story"
+    - name: VS_CFG_SERVER_PASSWORD
+      displayName: Server password
+      description: Leave empty for an open server.
+      type: password
+    - name: VS_CFG_MAX_CLIENTS
+      displayName: Max players
+      type: int
+      default: "16"
+    - name: VS_CFG_WELCOME_MESSAGE
+      displayName: Welcome message
+      description: "{0} is replaced by the player's name."
+      type: string
+      default: "Welcome {0}, may you survive well and prosper"
+    - name: VS_CFG_ENFORCE_WHITELIST
+      displayName: Whitelist only
+      type: bool
+      default: "false"
+    - name: VS_CFG_ADVERTISE_SERVER
+      displayName: List publicly
+      type: bool
+      default: "false"
+    - name: VS_CFG_ALLOW_PVP
+      displayName: Allow PvP
+      type: bool
+      default: "true"
+    - name: VS_CFG_PASS_TIME_WHEN_EMPTY
+      displayName: Pass time when empty
+      type: bool
+      default: "false"

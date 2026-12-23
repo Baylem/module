@@ -19,8 +19,8 @@ players to backend servers through Velocity, Waterfall, or BungeeCord.
 
 ## Mixed-architecture clusters
 
-Squad, The Isle, Mount & Blade II: Bannerlord, Nuclear Option and ARK: Survival
-Evolved pin Linux amd64 images. Their templates require an amd64 game worker.
+Squad, The Isle, Mount & Blade II: Bannerlord, Nuclear Option, ARK: Survival
+Evolved, Conan Exiles, Unturned and Vintage Story pin Linux amd64 images. Their templates require an amd64 game worker.
 Before installing these revisions, upgrade the GameTemplate CRD and operator to
 a release that supports `spec.requiredNodeArchitecture`. This also applies when
 installing a template directly with `kubectl apply`, which bypasses the module
