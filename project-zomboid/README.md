@@ -20,6 +20,10 @@ Source wire protocol with no special-casing. The **Console** tab, player
 moderation (kick/ban), and the **Save world** action all ride this
 connection (no `consoleMode` is set, so it defaults to `rcon`).
 
+The image's startup script makes the server listen on the pod IP only, where
+the agent cannot reach RCON. The template removes that option from the script
+before running it, so the server listens on every address of the pod.
+
 ## Mods
 
 Workshop mods are entirely config-driven: the game's own SteamCMD sync
@@ -43,8 +47,57 @@ PZ's canonical default, **27015**.
 
 ## Storage
 
-The PVC mounts at `/home/steam/Zomboid`, covering the persistent world and configuration data.
-Default size is 15 GiB — heavy Workshop mod usage may need more.
+The PVC mounts at `/home/steam/Zomboid`. `ZOMBOID_DATA_PATH` points the image
+there, so the volume holds the worlds (`Saves/`), the settings (`Server/`) and
+the player accounts (`db/`). Default size is 15 GiB.
+
+The game itself is not on the volume. SteamCMD downloads it (about 7 GB) each
+time the pod is replaced, and the startup probe allows one hour for that.
+
+## Upgrading from 1.x
+
+**In 1.x the world is not on the volume.** It is only inside the running
+container, in `/home/steam/zomboid_data`. A restart, a stop or this update
+deletes it, and backups made with 1.x do not contain it. Copy it to the volume
+first. Version 2.x then finds it there.
+
+Do this **before** the module is updated. A Module without `spec.version`
+updates by itself when a new version is published. If yours has none, set it to
+the 1.x version you run now, then update when the copy is done.
+
+Do not stop or restart the server before the copy. Set the namespace and the
+server name first:
+
+```sh
+NS=gameplane-games
+SERVER=my-server
+```
+
+1. Ask players to leave, then save the world. The answer must be `World saved`.
+
+   ```sh
+   kubectl exec -n "$NS" "$SERVER-0" -c game -- bash -c 'rcon --address "$(hostname -i):27015" --password "$RCON_PASSWORD" save'
+   ```
+
+2. Copy everything to the volume.
+
+   ```sh
+   kubectl exec -n "$NS" "$SERVER-0" -c game -- cp -a /home/steam/zomboid_data/. /home/steam/Zomboid/
+   ```
+
+3. Compare both folders. Only `server-console.txt` and files in `Logs/` may
+   differ. If anything else does, repeat steps 1 and 2.
+
+   ```sh
+   kubectl exec -n "$NS" "$SERVER-0" -c game -- diff -rq /home/steam/zomboid_data /home/steam/Zomboid
+   ```
+
+4. Update the module to 2.x and keep the same **Server name**: the world folder
+   is named after it. Join and check the world before you let players back in,
+   then make a new backup.
+
+Anything played between the copy and the update is lost, so update right after
+the copy. If the pod was already replaced, the world it held cannot be recovered.
 
 ## Backups
 
