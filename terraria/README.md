@@ -7,7 +7,8 @@ Terraria + tModLoader dedicated server, packaged as a Gameplane module.
 ## Version choice
 
 The New Server wizard's version picker maps directly to an image tag:
-`Vanilla · latest`, `tModLoader · latest`, and `tModLoader · latest preview`.
+`Vanilla · latest`, `tModLoader · latest`, `tModLoader · 2026 stable`, and
+`tModLoader · latest preview`.
 Vanilla and tModLoader are the same project shipped as different tags — there
 is no version env var. To pin a specific build (`terraria-<version>` or
 `tmodloader-<version>`), set `GameServer.spec.image` (Settings → Image

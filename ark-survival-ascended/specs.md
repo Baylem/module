@@ -84,5 +84,5 @@ Declared ports under `spec.ports`:
 ## 9. References & Upstream Documentation
 
 - Official Game Documentation: https://survivetheark.com/
-- Upstream Container Repository: https://github.com/mschnitzer/asa-linux-server
+- Upstream Container Repository: https://github.com/mschnitzer/ark-survival-ascended-linux-container-image
 - Steam Dedicated Server AppID: `2430930`

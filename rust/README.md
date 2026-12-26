@@ -19,30 +19,22 @@ Rust's administrative interface uses **WebSocket-over-TCP** (Facepunch's `rcon.w
 - Moderation (kick, ban) and server actions (broadcast, save-world, announce-restart).
 - Graceful stop sequence executes `server.save` followed by `quit` over RCON before pod termination.
 
-## Version picker (Oxide / Carbon)
+## Version picker (Oxide)
 
 | Entry | Loader | Volume |
 |---|---|---|
-| Vanilla | *(none)* | — no Mods tab |
+| Vanilla | `vanilla` | — no Mods tab |
 | Oxide | `oxide` | `oxide/plugins` (`.cs`) |
-| Carbon | `carbon` | `carbon/plugins` (`.cs`) |
 
 Switching selects `RUST_OXIDE_ENABLED` for the image's built-in Oxide
-support. **Carbon has no equivalent image flag** — didstopia/rust-server
-only documents Oxide. Carbon's own loader must be installed manually (via
-the Files tab) before plugins dropped in the Carbon volume take effect;
-Carbon's compiled Harmony mods live in a separate `HarmonyMods/`-style path
-this module doesn't manage — only Carbon's own `.cs` plugins are.
-
-Each version+loader combination keeps its own PVC, so switching never mixes
-Oxide and Carbon plugin sets.
+support.
 
 ## Ports
 
 | Name | Port  | Protocol | Advertised |
 | ---- | ----- | -------- | ---------- |
 | game | 28015 | UDP      | yes        |
-| rcon | 28016 | TCP      | no (WebRCON — unused by Gameplane) |
+| rcon | 28016 | TCP      | no (WebRCON — used by the agent in-pod) |
 
 ## Sample
 

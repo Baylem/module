@@ -13,7 +13,7 @@
 
 - **Base Image**: `ghcr.io/gameplanepanel/gameplane/mount-and-blade-2-bannerlord:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
-- **Image Source**: Built from `images/games/mount-and-blade-2-bannerlord/` in the main Gameplane repository on the shared SteamCMD base.
+- **Image Source**: Built from `containers/games/mount-and-blade-2-bannerlord/` in the main Gameplane repository on the shared SteamCMD base.
 - **Runtime Model**: Linux-native / Wine .NET 6 TaleWorlds dedicated server binary.
 - **User & Execution Context**: UID `10000`, GID `10000`, working directory `/data`.
 

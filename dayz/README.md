@@ -34,11 +34,10 @@ into `BE_PASSWORD`, and `BE_IP` pins the listener to loopback — the agent
 sidecar shares the pod's network namespace and reaches it there, while an
 RCon port that isn't on a public interface can't be brute-forced.
 
-**No kick/ban buttons, and no quick actions.** BattlEye targets players by
-*number* rather than name, so wiring moderation to the name the list
-returns would risk hitting the wrong player. Its command set is also too
-restricted to verify a broadcast for DayZ specifically, so no quick actions
-are declared rather than shipping buttons that may error.
+**No Players-tab kick/ban buttons.** BattlEye targets players by *number*
+rather than name, so wiring moderation to the name the list returns would
+risk hitting the wrong player. Quick actions: **Broadcast message**, **Kick
+player** (by BattlEye player number), **Lock server** and **Unlock server**.
 
 **No lifecycle stop sequence.** DayZ persists continuously rather than on a
 save command, so a SIGTERM isn't the data-loss risk it is for Minecraft or
@@ -47,9 +46,10 @@ a lie. Consider a generous `stopGracePeriodSeconds` on the GameServer.
 
 ## Mods
 
-**Workshop mod IDs** is a plain config field (comma-separated Steam
-Workshop item IDs) — DayZ mods are `-mod=` launch-parameter driven, not a
-panel-managed folder, so there is no `capabilities.mods` block.
+**Workshop mod IDs** (`MOD_LIST`, comma-separated Steam Workshop item IDs)
+is a config field. The template also declares `capabilities.mods.idList` for
+it, with the Steam Workshop registry (app ID 221100). DayZ mods are `-mod=`
+launch-parameter driven, not a panel-managed folder.
 
 **Mods require a one-time interactive Steam login.** The base dedicated
 server installs anonymously (no Steam account needed) — but Workshop

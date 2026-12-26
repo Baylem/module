@@ -23,12 +23,21 @@ the same image; the choice sets `STEAMBETA`:
 
 ## Console & admin
 
-Satisfactory has **no RCON and no stdin console**, so this module declares
-`rcon.protocol: none` and `consoleMode: none` — there is no Console tab, and
-no player-moderation, quiesce, or graceful-stop-command capabilities. Manage
-the server in-game (the first client to connect claims it and sets the admin
-password) or through its config; the server saves and shuts down cleanly on
-SIGTERM when the pod stops.
+Satisfactory has no socket RCON and no stdin console. The agent uses the
+server's HTTPS API on port 7777 (`rcon.protocol: satisfactory`,
+`consoleMode: rcon`). That drives the Console tab, the **Save game** action
+and the `SaveGame` stop command. There is no players list and no quiesce.
+
+**One manual step.** The admin password only exists after someone claims the
+server in-game (Server Manager, then claim, then set an admin password). The
+Console tab reports an auth failure until you write that password to the file
+the agent reads:
+
+```sh
+kubectl exec <pod> -c game -- \
+  sh -c 'mkdir -p /config/gameplane && \
+         printf %s "<admin password>" > /config/gameplane/rcon-admin-password'
+```
 
 ## Configuration
 

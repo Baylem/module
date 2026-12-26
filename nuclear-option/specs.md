@@ -12,7 +12,7 @@
 ## 2. Container Image & Architecture
 
 - **Image**: `ghcr.io/gameplanepanel/gameplane/nuclear-option:latest`. Pinned by digest in `template.yaml`.
-- **Build**: Built by Gameplane from `images/games/nuclear-option` and published, cosign-signed, by Gameplane's `images.yaml`. The module does not depend on a third-party server image.
+- **Build**: Built by Gameplane from `containers/games/nuclear-option` and published, cosign-signed, by Gameplane's `images.yaml`. The module does not depend on a third-party server image.
 - **Game install**: SteamCMD, anonymous login, app `3930080` (`+login anonymous +app_update 3930080 validate`). Anonymous download succeeds without owning the base game (app `2168680`) (Claim 1).
 - **Architecture**: `linux/amd64` only. The binary `NuclearOptionServer.x86_64` is a native Linux x86-64 executable, not Proton/WINE. No arm64 support.
 - **Installed footprint**: 891 MB (Claim 1, spec FR-002 amendment).

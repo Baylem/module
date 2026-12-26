@@ -35,21 +35,16 @@ back to Factorio defaults.
 > `token` inside `server-settings.json`. The wizard deliberately doesn't
 > collect those — add them via the Files tab if you want the server listed.
 
-## Console — pty, no RCON (v1)
+## Console and RCON
 
-The image reads its RCON password from a self-generated file
-(`/factorio/config/rconpw`) with no env override, so the panel's
-secret-injected RCON password can never match — the agent could not
-authenticate. The Console tab therefore attaches to **container stdin**
-(pty), which accepts the same commands (`/save`, `/players`, `/ban` …).
+The image generates its own RCON password file
+(`/factorio/config/rconpw`), and the agent reads it (`rcon.protocol: source`,
+port 27015, `rcon.passwordFile`). The Console tab attaches to **container
+stdin** (pty). RCON powers the players list and the actions: save game, kick,
+ban, unban and mute.
 
-Consequences, and why that's OK for v1:
-
-- No Players tab / quiesce / one-click actions (all RCON-backed).
-- Factorio **autosaves** (interval is a wizard field) and **saves on
-  graceful shutdown**, so stops and backups still catch a consistent world.
-- Operator follow-up noted: support for reading an RCON password from a
-  file on the volume would unlock full RCON parity here.
+- No quiesce. Factorio **autosaves** (interval is a wizard field) and **saves
+  on graceful shutdown**, and the stop sequence runs `/server-save`.
 
 ## Mods
 
@@ -61,9 +56,8 @@ Portal downloads require *your own* factorio.com credentials — the panel
 never stores them. Picking a file hands you to the from-URL form with the
 portal URL prefilled; append `?username=YOU&token=TOKEN` (token from
 [factorio.com/profile](https://factorio.com/profile)). GitHub-hosted mods
-install directly, and local zips can be uploaded once the panel ships mod
-upload. Set `UPDATE_MODS_ON_START` if you want mods synced to the game
-version at boot.
+install directly, and local zips can be uploaded in the Mods tab. Set
+`UPDATE_MODS_ON_START` if you want mods synced to the game version at boot.
 
 ## Sample
 

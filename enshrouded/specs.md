@@ -37,7 +37,7 @@
 ## 5. Administration & Remote Console
 
 - **Protocol**: `none`; **Console Mode**: `none`.
-- Enshrouded has no RCON or stdin console, so the template declares no actions and no stop sequence. The Console tab shows container output only.
+- Enshrouded has no RCON or stdin console, so the template declares no actions and no stop sequence. There is no Console tab; container output is in the Logs tab.
 
 ---
 

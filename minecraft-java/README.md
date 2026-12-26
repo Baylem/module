@@ -25,7 +25,7 @@ never set those by hand. To pin an exact image build, set
 A version that is not in the list, such as `1.7.10`, can be typed in the
 "Custom version" card of the picker (wizard and Settings → Version), with any
 of the loaders: Vanilla, Paper, Purpur, Spigot, Bukkit, Forge, NeoForge,
-Fabric or Quilt. It needs Gameplane with spec 050 (custom game versions); older
+Fabric or Quilt. It needs Gameplane 0.6.3 or later; older
 panels ignore the rule. The server stores it as
 `spec.customVersion: {version, loader}` and runs it as if it were a list entry:
 the image is picked by Java version (Java 8 below 1.17, Java 17 below 1.20.5,
