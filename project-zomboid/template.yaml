@@ -16,6 +16,8 @@
 #
 # RCON runs on the game's canonical port, 27015 (spec.rcon.port is now
 # wired through to the agent, so no port-relocation workaround is needed).
+# The image makes the server listen on the pod IP only, which the agent
+# cannot reach; the startup command below removes that restriction.
 #
 # Env var names below were re-verified against jsknnr/project-zomboid-
 # server's current README (the source for the sknnr/zomboid-dedicated-
@@ -35,7 +37,7 @@ metadata:
 spec:
   displayName: Project Zomboid
   game: project-zomboid
-  version: 1.0.6
+  version: 2.0.0
   categories: [Survival, Horror, Co-op]
   accentColor: "#336600"
   description: |
@@ -58,6 +60,35 @@ spec:
       displayName: "Latest (moves on restart)"
       image: sknnr/zomboid-dedicated-server:latest  # gameplane:floating
 
+  # Two corrections to the image's own startup script before running it:
+  #
+  # 1. The script always passes `-ip <pod IP>`, so RCON listens on that one
+  #    address and the agent, which connects to 127.0.0.1, is refused. Without
+  #    `-ip` the game listens on every address. SERVER_IP then only tells the
+  #    script where to send its own RCON `quit` when the pod is stopped.
+  # 2. The script applies MAX_MEMORY only after a 60-second first run that
+  #    creates the settings files. That run uses the game's default heap of
+  #    8 GB, as large as the memory limit, and is killed for memory.
+  #
+  # Each correction is one whole line of the script. If a later image changes
+  # a line, that correction is skipped with a warning and the game still runs.
+  command: ["/bin/bash", "-ec"]
+  args:
+    - |
+      script=/home/steam/entrypoint.sh
+      ip_line='^ *-ip "[$]{SERVER_IP}"$'
+      init_line='^init_server$'
+      if grep -q "$ip_line" "$script"; then
+        export SERVER_IP=127.0.0.1
+      else
+        echo "WARN: unknown image startup script; the console may not connect" >&2
+      fi
+      if ! grep -q "$init_line" "$script"; then
+        echo "WARN: unknown image startup script; the first start may ignore MAX_MEMORY" >&2
+      fi
+      sed -e "/$ip_line/d" -e "s/$init_line/modify_jvm_config; init_server/" "$script" > /tmp/entrypoint.sh
+      exec /bin/bash /tmp/entrypoint.sh
+
   # REQUIRED. The image is rootless. Its README SAYS uid 1000 — that is WRONG;
   # the image's own /etc/passwd has `steam:x:10000:10000` and /home/steam is
   # owned by 10000:10000, so running as 1000 gets EACCES from SteamCMD
@@ -79,6 +110,12 @@ spec:
     #   Fatal Error: Couldn't create directory //Steam/package, got error 2
     - name: HOME
       value: /home/steam
+    # REQUIRED. Where the image keeps the world, the settings and the player
+    # database. Its default, /home/steam/zomboid_data, is not on the volume:
+    # everything there is lost when the pod is replaced. Must equal
+    # storage.mountPath.
+    - name: ZOMBOID_DATA_PATH
+      value: /home/steam/Zomboid
     # Fixed to match rcon.port / the declared ports[] below — not exposed
     # in the wizard, since editing it independently would desync the
     # Service/agent connection from what the game actually binds.
@@ -106,8 +143,9 @@ spec:
       protocol: TCP
       advertise: false
 
-  # /home/steam covers both the image's install tree (.../zomboid) and its
-  # save/config tree (.../zomboid_data) under one PVC.
+  # Holds the world, settings and player database (see ZOMBOID_DATA_PATH). The
+  # game install in /home/steam/zomboid is not on the volume: SteamCMD
+  # downloads it again (about 7 GB) each time the pod is replaced.
   storage:
     size: 15Gi
     mountPath: /home/steam/Zomboid
@@ -223,6 +261,15 @@ spec:
         command: "startstorm"
 
   probes:
+    # RCON opens only after the 7 GB download and the first world generation.
+    # Without this probe the liveness check restarts the container after about
+    # four minutes, and the download starts over.
+    startup:
+      tcpSocket:
+        port: rcon
+      initialDelaySeconds: 30
+      periodSeconds: 15
+      failureThreshold: 240
     # Game/direct ports are UDP; RCON is the only TCP port, so it's the
     # probe target (same pattern as factorio).
     readiness:

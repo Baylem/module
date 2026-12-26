@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `ghcr.io/acemod/arma-reforger:latest@sha256:beb50bcaebbc3b3124363ed1c0a5729b514493d72b3cadd52a204ade6105fecd`
+- **Base Image**: `ghcr.io/acemod/arma-reforger:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Image Source**: `ghcr.io/acemod/arma-reforger` (https://github.com/acemod/docker-reforger), the ACE team's community image.
 - **Runtime Model**: SteamCMD Linux dedicated server (`ArmaReforgerServer`).

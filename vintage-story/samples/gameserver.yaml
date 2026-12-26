@@ -1,0 +1,26 @@
+apiVersion: gameplane.local/v1alpha1
+kind: GameServer
+metadata:
+  name: vintage-story-01
+  namespace: gameplane-games
+spec:
+  templateRef:
+    name: vintage-story
+
+  config:
+    VS_CFG_SERVER_NAME: "Gameplane Vintage Story"
+
+  networking:
+    expose: NodePort
+    portOverrides:
+      - name: game
+        nodePort: 31420
+      - name: game-udp
+        nodePort: 31420
+
+  storage:
+    size: 10Gi
+
+  resources:
+    requests: { cpu: 1, memory: 2Gi }
+    limits:   { cpu: 4, memory: 6Gi }

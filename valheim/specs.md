@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `lloesche/valheim-server:latest@sha256:20fde516ce311e6084f82f295c9eb6934af57b357c657937a04f62bdf5946149`
+- **Base Image**: `lloesche/valheim-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: SteamCMD auto-install on container boot with supervisord process management.
 - **User & Execution Context**: Image managed root/steam user with `/config` data directory.
@@ -70,6 +70,7 @@ Declared ports under `spec.ports`:
         - "save"
   ```
 - **Signal Handling**: Container traps `SIGINT`/`SIGTERM` to initiate clean world persistence.
+- **Shutdown Time (`spec.terminationGracePeriodSeconds`)**: 120 seconds, the time the image's own Compose example allows (Gameplane 0.6.4 or newer; older versions ignore the field and use 30 seconds).
 
 ---
 

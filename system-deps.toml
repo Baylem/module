@@ -6,15 +6,15 @@ component = "modules"
 name = "go"
 kind = "toolchain"
 version = "go"
-reason = "make module-validate builds bin/gp-module with go and validates every module offline (Makefile:383-391; inventory 6(a))."
+reason = "make module-validate builds bin/gp-module with go and validates every module offline."
 
 [[dep]]
 name = "oras"
 kind = "cli"
 version = "oras"
-reason = "modules/build.sh push needs oras >= 1.2.0 (modules/build.sh:19, :105, :170); make modules-push at Makefile:472-473."
+reason = "build.sh push needs oras >= 1.2.0; make modules-push calls it."
 
 [[dep]]
 name = "pyyaml"
 kind = "os-package"
-reason = "modules/validate.py imports yaml (validate.py:103-109); installed as the python3-yaml apt package (setup.sh step_pyyaml)."
+reason = "validate.py imports yaml; installed as the python3-yaml apt package (setup.sh step_pyyaml)."

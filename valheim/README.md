@@ -66,6 +66,14 @@ for homelab setups.
 Default PVC is 5 GiB at `/config`; world saves live under
 `/config/worlds_local`. The BepInEx mod volume is a separate per-channel PVC.
 
+## Shutdown
+
+Valheim saves its world when it shuts down. The template gives it 120 seconds
+to do so when its pod stops, node drains included
+(`terminationGracePeriodSeconds`, Gameplane 0.6.4 or newer; older versions use
+30 seconds). To allow more, set **Shutdown grace period** in the server's
+Lifecycle settings.
+
 ## Backups
 
 `BACKUPS=false` is the default so the Gameplane Backup CRD is the authoritative

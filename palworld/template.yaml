@@ -36,7 +36,7 @@ spec:
   displayName: Palworld (Dedicated)
   game: palworld
   # Kept in lockstep with module.yaml's bundle version.
-  version: 1.5.0
+  version: 1.5.1
   categories: [Survival, Sandbox, Co-op]
   # Brand color the dashboard tints this game's icon/accents with.
   accentColor: "#3d9dd9"
@@ -50,7 +50,7 @@ spec:
 
   # Fallback image when a server selects no version. versions[] below is the
   # authoritative source for the wizard's picker.
-  image: thijsvanloef/palworld-server-docker:latest@sha256:e00fdb67c15d9796831d26a33580360d87c17a8aefb5bb9d0845977941b74a2b
+  image: thijsvanloef/palworld-server-docker:latest@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97
 
   # REQUIRED. The image starts as root but its entrypoint DROPS privileges to
   # PUID/PGID (1000). The data PVC is root-owned, so the dropped-privilege
@@ -127,12 +127,12 @@ spec:
   versions:
     - id: latest
       displayName: "Latest wrapper"
-      image: thijsvanloef/palworld-server-docker:latest@sha256:e00fdb67c15d9796831d26a33580360d87c17a8aefb5bb9d0845977941b74a2b
+      image: thijsvanloef/palworld-server-docker:latest@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97
       loader: pak
       default: true
     - id: v2
       displayName: "v2 wrapper (major line)"
-      image: thijsvanloef/palworld-server-docker:v2@sha256:e00fdb67c15d9796831d26a33580360d87c17a8aefb5bb9d0845977941b74a2b
+      image: thijsvanloef/palworld-server-docker:v2@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97
       loader: pak
     - id: v2-8-2
       displayName: "v2.8.2 wrapper (pinned)"

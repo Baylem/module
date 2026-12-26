@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `sknnr/zomboid-dedicated-server:latest@sha256:bcb7e2486214b93ee125051e888c87cfbe3aa2654897d944a6254272b7b0ab74`
+- **Base Image**: `sknnr/zomboid-dedicated-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Java/JVM dedicated server running under Linux with SteamCMD asset fetching.
 - **User & Execution Context**: Rootless execution with UID `10000`, GID `10000`, working directory `/home/steam`.
@@ -38,7 +38,8 @@ Declared ports under `spec.ports`:
   - Saved worlds, maps, and player states (`Saves/`)
   - Server sandbox and configuration settings (`Server/`)
   - Whitelist, banlist, and admin accounts (`db/`)
-- **Non-Shadowing Invariant**: Volume mounts cleanly to `/home/steam/Zomboid`, which houses the game's data files without shadowing the application binary or launcher scripts located in `/home/steam/zomboid-dedicated`.
+- **Data Path Invariant**: `ZOMBOID_DATA_PATH` must equal the mount path. The image's default, `/home/steam/zomboid_data`, is outside the volume, which is where 1.x lost its worlds (see "Upgrading from 1.x" in the README).
+- **Non-Shadowing Invariant**: The mount does not cover the image's startup script (`/home/steam/entrypoint.sh`) or the game install (`/home/steam/zomboid`). The install is not persisted: SteamCMD downloads it again (about 7 GB) when the pod is replaced.
 
 ---
 
@@ -47,6 +48,7 @@ Declared ports under `spec.ports`:
 - **Protocol**: `source`
 - **Console Mode**: `rcon`
 - **Authentication**: Password supplied via `spec.rcon.passwordEnv: RCON_PASSWORD`.
+- **Listen Address**: The image's script passes `-ip <pod IP>`, which limits RCON to that address. The template's startup command removes the option, so the agent reaches RCON on `127.0.0.1`, and sets `SERVER_IP=127.0.0.1` for the script's own shutdown call.
 - **Command Support**: Standard Project Zomboid RCON commands (`servermsg`, `save`, `quit`, `players`, `kick`, `ban`, `gunshot`, `startrain`, `stoprain`, `startstorm`).
 
 ---
@@ -69,6 +71,8 @@ Declared ports under `spec.ports`:
         - "save"
         - "quit"
   ```
+- **First Start**: The image runs the server for 60 seconds to create its settings files. The template's startup command applies `MAX_MEMORY` before that run; the game's default heap of 8 GB does not fit the 8Gi memory limit.
+- **Startup Probe**: Allows one hour for the game download and the first world generation before the liveness probe starts.
 - **Signal Handling**: Executes `save` and `quit` via Source RCON prior to container stopping, ensuring map chunks are committed to disk.
 
 ---

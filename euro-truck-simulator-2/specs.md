@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `ghcr.io/gameplanepanel/gameplane/euro-truck-simulator-2:latest@sha256:3296f2b444b1924933256e7e965ab96ba737c514542064db6a634759869e5e6d`
+- **Base Image**: `ghcr.io/gameplanepanel/gameplane/euro-truck-simulator-2:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Linux 64-bit standalone dedicated server binary (`eurotrucks2_server`) installed at start into the volume with SteamCMD (app `1948160`, anonymous) and managed by Gameplane supervisor script. The entrypoint exits non-zero if the binary is missing after install.
 - **User & Execution Context**: UID `10000`, GID `10000` (SteamCMD base image user), working directory `/data`.

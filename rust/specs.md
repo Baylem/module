@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `didstopia/rust-server:latest@sha256:a16589d9182245faee4353cd99e59965e6a9bec17d3d757bb427c48a17546a2b`
+- **Base Image**: `didstopia/rust-server:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: SteamCMD Linux dedicated server runner wrapped with Oxide bootstrap options.
 - **User & Execution Context**: Starts as root and executes via `didstopia/rust-server` runtime scripts. Working directory `/steamcmd/rust`.

@@ -9,16 +9,18 @@ check that runs).
 
 Modules use the official public game server image when one exists, and a
 custom image only when none works. Default images are pinned by digest:
-`python3 validate.py --pin` re-resolves them, and the weekly
-`refresh image pins` workflow opens a PR with whatever moved.
+`python3 validate.py --pin` re-resolves them and bumps the patch version of each
+module whose pin moved (installs only pick up a changed template when the
+version changes), and the weekly `refresh image pins` workflow opens a PR with
+whatever moved.
 
 Use the [Minecraft Proxy module](minecraft-proxy/) to route Minecraft Java
 players to backend servers through Velocity, Waterfall, or BungeeCord.
 
 ## Mixed-architecture clusters
 
-Squad, The Isle, Mount & Blade II: Bannerlord, Nuclear Option and ARK: Survival
-Evolved pin Linux amd64 images. Their templates require an amd64 game worker.
+Squad, The Isle, Mount & Blade II: Bannerlord, Nuclear Option, ARK: Survival
+Evolved, Conan Exiles, Unturned and Vintage Story pin Linux amd64 images. Their templates require an amd64 game worker.
 Before installing these revisions, upgrade the GameTemplate CRD and operator to
 a release that supports `spec.requiredNodeArchitecture`. This also applies when
 installing a template directly with `kubectl apply`, which bypasses the module

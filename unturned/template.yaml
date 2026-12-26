@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=../.schema/gametemplate.schema.json
+# Gameplane GameTemplate for Unturned (dedicated server).
+#
+# Backed by ipshosting/unturned, which installs the Linux server with SteamCMD
+# into the data volume. The image refuses to start without a Steam Game Server
+# Login Token (GSLT). On SIGTERM it types "shutdown" on the console.
+#
+# Cluster-scoped; apply once per cluster:
+#     kubectl apply -f modules/unturned/template.yaml
+
+apiVersion: gameplane.local/v1alpha1
+kind: GameTemplate
+metadata:
+  name: unturned
+  labels:
+    gameplane.local/module: unturned
+spec:
+  displayName: "Unturned"
+  game: unturned
+  version: 1.0.0
+  categories: [Survival, Shooter, Co-op, PvP]
+  accentColor: "#5a8f3c"
+  description: |
+    Unturned dedicated server using
+    [ipshosting/unturned](https://hub.docker.com/r/ipshosting/unturned).
+    Needs a free Game Server Login Token: create one at
+    https://steamcommunity.com/dev/managegameservers with app ID 304930.
+
+  image: ipshosting/unturned:2026.12.19@sha256:f92f6f2ed7afbf31f2b2d62aec83a50c0b9dfe012aa0334b96669d097ca2cdcb
+
+  versions:
+    - id: 2026-12-19
+      displayName: "Image 2026.12.19"
+      image: ipshosting/unturned:2026.12.19@sha256:f92f6f2ed7afbf31f2b2d62aec83a50c0b9dfe012aa0334b96669d097ca2cdcb
+      default: true
+    - id: 2026-12-17
+      displayName: "Image 2026.12.17"
+      image: ipshosting/unturned:2026.12.17@sha256:a8ac794db59fe0e45d7a5f5c94d3b8267fc16adb35cdc00d7c55db522294e185
+    - id: latest
+      displayName: "Latest (moves on restart)"
+      image: ipshosting/unturned:latest  # gameplane:floating
+
+  requiredNodeArchitecture: amd64
+
+  ports:
+    # The port players type; it answers Steam queries.
+    - name: query
+      containerPort: 27015
+      protocol: UDP
+      advertise: true
+    # Gameplay, always the query port plus one.
+    - name: game
+      containerPort: 27016
+      protocol: UDP
+      advertise: true
+
+  storage:
+    size: 10Gi
+    mountPath: /home/container
+
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {cpu: "2", memory: 4Gi}
+
+  # The image starts as root and drops to 1000:1000.
+  security:
+    fsGroup: 1000
+
+  # The image gives "shutdown" 30s before it kills the server.
+  terminationGracePeriodSeconds: 60
+
+  rcon:
+    protocol: none
+  consoleMode: pty
+
+  capabilities:
+    players:
+      query:
+        protocol: a2s
+        port: 27015
+    actions:
+      - id: broadcast
+        displayName: Broadcast message
+        icon: megaphone
+        group: Server
+        transport: stdin
+        command: 'Say {{.Params.message}}'
+        params:
+          - name: message
+            displayName: Message
+            type: string
+            required: true
+      - id: save-world
+        displayName: Save world
+        icon: save
+        group: World
+        transport: stdin
+        command: 'Save'
+      - id: list-players
+        displayName: List players
+        description: The answer appears in the Console tab.
+        icon: users
+        group: Players
+        transport: stdin
+        command: 'Players'
+      - id: set-day
+        displayName: Set day
+        icon: sun
+        group: World
+        transport: stdin
+        command: 'Day'
+      - id: set-night
+        displayName: Set night
+        icon: moon
+        group: World
+        transport: stdin
+        command: 'Night'
+      - id: kick-player
+        displayName: Kick player
+        icon: user-minus
+        group: Players
+        transport: stdin
+        command: 'Kick {{.Params.player}}/{{.Params.reason}}'
+        params:
+          - name: player
+            displayName: Player name or Steam ID
+            type: string
+            required: true
+          - name: reason
+            displayName: Reason
+            type: string
+            default: "No reason given"
+            required: true
+
+  configSchema:
+    - name: GSLT
+      displayName: Game Server Login Token
+      description: Required. Create one at https://steamcommunity.com/dev/managegameservers with app ID 304930.
+      type: password
+      required: true
+    - name: NAME
+      displayName: Server name
+      description: 3 to 50 characters.
+      type: string
+      required: true
+      default: "Gameplane Unturned"
+    - name: PASSWORD
+      displayName: Server password
+      description: Leave empty for an open server. No spaces.
+      type: password
+    - name: MAX_PLAYERS
+      displayName: Max players
+      description: 1 to 200.
+      type: int
+      default: "24"
+    - name: MAP
+      displayName: Map
+      description: For example PEI, Washington, Russia, Yukon, Germany, Hawaii, Greece, Kuwait or Elver.
+      type: string
+      default: PEI
+    - name: MODE
+      displayName: Difficulty
+      type: enum
+      enum: [Easy, Normal, Hard]
+      default: Normal
+    - name: PERSPECTIVE
+      displayName: Camera
+      type: enum
+      enum: [Both, First, Third, Vehicle]
+      default: Both
+    - name: MOTD
+      displayName: Welcome message
+      type: string

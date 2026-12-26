@@ -26,9 +26,10 @@ permissions:
 
 env:
   # gp-module (the offline `gp-module validate` checks validate.py also runs)
-  # is built from this GameplanePanel/Gameplane commit. Bump it when the
-  # module rules change there.
-  GAMEPLANE_REF: f90b33eecc5cb6b454a4bebcd581486640e45882 # master
+  # and i18n-check (module locale checks) are both built from this
+  # GameplanePanel/Gameplane commit. Bump it when the module or locale rules
+  # change there.
+  GAMEPLANE_REF: 151370e06a3ec9e6c68da5a0886559b69b064046 # GameplanePanel/Gameplane#1354
 
 jobs:
   validate:
@@ -51,7 +52,7 @@ jobs:
       - name: Check placement of amd64-only game images
         run: python3 test-game-placement.py
 
-      - name: Check out Gameplane (gp-module source)
+      - name: Check out Gameplane (gp-module and i18n-check source)
         uses: actions/checkout@v7
         with:
           repository: GameplanePanel/Gameplane
@@ -62,14 +63,17 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: .gameplane/gp-module/go.mod
-          cache-dependency-path: .gameplane/gp-module/go.sum
+          cache-dependency-path: |
+            .gameplane/gp-module/go.sum
+            .gameplane/i18n/go.sum
 
       # validate.py finds gp-module on PATH and adds its findings per module;
       # without it the offline checks would be skipped.
-      - name: Build gp-module
+      - name: Build gp-module and i18n-check
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           (cd .gameplane/gp-module && GOWORK=off go build -o "$RUNNER_TEMP/bin/gp-module" ./cmd/gp-module)
+          (cd .gameplane/i18n && GOWORK=off go build -o "$RUNNER_TEMP/bin/i18n-check" ./cmd/i18n-check)
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Run module preflight validator
@@ -82,6 +86,9 @@ jobs:
       - name: Test build.sh signing preconditions
         run: ./test-build-sh.sh
 
+      - name: Test build.sh rejects an unknown module name
+        run: ./test-build-sh-name.sh
+
       - name: Test validate.py directory layout rules
         run: ./test-validate-py.sh
 
@@ -91,6 +98,12 @@ jobs:
       - name: Test validate.py offline, module.yaml and layout coverage checks
         run: python3 test-validate-py-checks.py
 
+      - name: Test validate.py --pin digest and version rewrites
+        run: python3 test-validate-py-pin.py
+
+      - name: Test validate.py reports gp-module findings for unmatched names
+        run: python3 test-validate-py-offline-names.py
+
       - name: Check Palworld frame rate against an engine response
         run: python3 test-palworld-performance.py
 
@@ -99,10 +112,6 @@ jobs:
 
       - name: Check ARK world migration in the pinned vendor image
         run: python3 test-ark-volume-migration.py
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "1.27"
 
       - name: Check Minecraft proxy startup, console and persistence
         timeout-minutes: 20
@@ -115,8 +124,7 @@ jobs:
             dir="${dir%/}"
             [ -d "$dir/locales" ] || continue
             echo ">> i18n-check $dir"
-            go run github.com/GameplanePanel/gameplane/i18n/cmd/i18n-check@master \
-              --module "$dir/template.yaml" "$dir/locales"
+            i18n-check --module "$dir/template.yaml" "$dir/locales"
           done
 
   devcontainer:

@@ -20,7 +20,7 @@ metadata:
 spec:
   displayName: "ARK: Survival Evolved"
   game: ark-survival-evolved
-  version: 2.0.3
+  version: 2.0.4
   requiredNodeArchitecture: amd64
   categories: [Survival, Open World, Multiplayer, Dinosaurs]
   accentColor: "#00b2e2"
@@ -32,7 +32,7 @@ spec:
     `/app/server`, or 1.0 saved data into `/app/server/ShooterGame/Saved`.
     Move cluster transfers to `/cluster`. Old data in either layout blocks startup.
 
-  image: hermsi/ark-server:latest@sha256:e24e736441beea439fc6858d3f927b9da061c1c8a82d084f626b7bc98c7ba076
+  image: hermsi/ark-server:latest@sha256:f5e77c6b3e11c7abd2983e7246cddb554e43b68074adf19026e6ac525f84c040
 
   versions:
     - id: latest

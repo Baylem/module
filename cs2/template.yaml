@@ -45,7 +45,7 @@ spec:
     the console and the broadcast/stop actions; Metamod and
     CounterStrikeSharp plugins install under `game/csgo/addons`.
 
-  image: joedwards32/cs2:latest@sha256:b065468b43c45ad3173c89419354377770f1ac62883bbb9a6e695255571b3b40
+  image: joedwards32/cs2:latest@sha256:458573cad51aca87e57b080bab1db5514d45bdce1e18bb55ce9cf60d3b84ebc9
 
   versions:
     - id: 5-0-1

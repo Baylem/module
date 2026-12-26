@@ -11,7 +11,7 @@
 
 ## 2. Container Image & Architecture
 
-- **Base Image**: `jamesits/dst-server:vanilla@sha256:fa61065f8d2d770bc5d45f1a160b87b1deada3fd5903d9524b771321ca98dc58`
+- **Base Image**: `jamesits/dst-server:vanilla`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
 - **Runtime Model**: Standalone binary / Wine-free Linux server running Master and Caves shards.
 - **User & Execution Context**: UID 1000, working directory `/data`.
