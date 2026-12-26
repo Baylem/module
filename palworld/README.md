@@ -55,6 +55,11 @@ reading. Missing data, failed authentication and stale responses leave the
 numeric series absent. The module sets no universal frame-rate threshold.
 [Palworld REST metrics](https://docs.palworldgame.com/api/rest-api/metrics/)
 
+In the Gameplane v0.7 beta, grant `metrics.view` for `server-fps` to
+show this reading. Keep the bundled extraction rule for FPS alone.
+Palworld returns player counts in the same reply, so other extraction
+rules for the `metrics` command also require `players.count`.
+
 ## Mods (.pak)
 
 The Mods tab manages engine-native **`.pak` mods** in
