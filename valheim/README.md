@@ -46,7 +46,7 @@ offered.
 
 ## Console
 
-No RCON. The **Console** tab attaches to the container's stdin/stdout (pty).
+No RCON. The **Console** tab attaches to the container (pty) and streams its output. The server reads no commands from stdin; admin commands are typed in-game (F5).
 
 ## Ports
 

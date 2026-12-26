@@ -57,8 +57,8 @@ Declared ports under `spec.ports`:
 ## 6. Modding & Workshop Integration
 
 - **Modding Framework**: Unreal Engine 5 `.pak` mods
-- **Mod Directory Path**: `Pal/Content/Paks` (loader `pak`, extensions: `.pak`)
-- **Workshop Synchronization**: Archive upload (.zip/.tar.gz/.pak) via Gameplane Mods tab.
+- **Mod Directory Path**: `Pal/Content/Paks/~mods` (loader `pak`, extensions: `.pak`)
+- **Workshop Synchronization**: `.pak` install and upload via Gameplane Mods tab.
 
 ---
 

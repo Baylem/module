@@ -22,38 +22,25 @@ kubectl apply -f modules/7-days-to-die/template.yaml
 | `/home/sdtdserver/lgsm/backup/` | LinuxGSM's own backups |
 | `/home/sdtdserver/lgsm/config-lgsm/sdtdserver/` | LinuxGSM wrapper config |
 
-Gameplane mounts exactly one PVC per GameServer. These five directories
-don't share a safe common ancestor — the ENTRYPOINT script (`user.sh`) and
-the LinuxGSM checkout are baked directly under `/home/sdtdserver`, a
-sibling of all five, so mounting the parent shadows the entrypoint itself
-and the container won't start at all.
+The entrypoint script (`user.sh`) and the LinuxGSM checkout are baked
+directly under `/home/sdtdserver`, a sibling of all five, so mounting the
+parent shadows the entrypoint itself and the container won't start at all.
 
-## Storage — why only world saves persist
+## Storage
 
-`storage.mountPath` is `/home/sdtdserver/.local/share/7DaysToDie` — world
-saves only. This was the actual bug being fixed here: the previous
-template mounted `/home/sdtd/server`, a path that doesn't exist in this
-image at all, so the PVC bound to nothing, the world lived on the
-container's ephemeral layer, and it was destroyed on every restart while
-backups silently snapshotted an empty directory.
+Two volumes persist:
 
-Given Gameplane's one-PVC-per-server model can't cover all five volumes,
-world saves won this trade-off deliberately: losing player-built worlds on
-every restart is destructive and irreversible, while the server
-reinstalling itself (`serverfiles/`) on every restart is slow and
-bandwidth-wasteful but not destructive — LinuxGSM's `install.sh` already
-detects a missing `serverfiles/DONT_REMOVE.txt` and reinstalls
-automatically, so it recovers on its own.
+| Volume | Mount path | Default size |
+| --- | --- | --- |
+| data | `/home/sdtdserver/.local/share/7DaysToDie` (world saves) | 10 GiB |
+| `serverfiles` (`spec.storage.extra`) | `/home/sdtdserver/serverfiles` (server install, `Mods/`, `serverconfig.xml`) | 45 GiB |
 
-**Consequence: `serverconfig.xml` (server name, max players, difficulty,
-PVP, etc.) lives under `serverfiles/`, which is not on the persisted
-volume.** There is no configSchema for in-game server settings in this
-template because there's nowhere on the persisted mount to render them —
-this image documents no env-var mechanism for any of them either (the
-README says outright: "If you want to change any server settings, edit
-`/path/to/ServerFiles/sdtdserver.xml`"). Settings reset to the image's
-defaults on every restart unless you fork this template with a different
-storage trade-off.
+The other three directories are not persisted.
+
+The Gameplane agent mounts only the data volume. So there is no configSchema
+for in-game server settings, and the Files tab cannot reach
+`serverconfig.xml`. This image documents no env-var mechanism for those
+settings either.
 
 ## Console & RCON — intentionally disabled
 
@@ -61,8 +48,8 @@ storage trade-off.
 telnet on port 8081 (declared in `ports[]` even though unused, matching
 the image's own docs), and the CRD's `RCONSpec` supports it
 (`protocol: telnet`). The blocker is the password: 7 Days to Die keeps
-`TelnetPassword` in `serverconfig.xml`, which — per the storage trade-off
-above — is not reachable from this template's mount, and this Docker
+`TelnetPassword` in `serverconfig.xml`, which is on the `serverfiles` volume
+that the Gameplane agent does not mount (see Storage above), and this Docker
 wrapper documents no env var that sets it another way. None of the CRD's
 three password mechanisms (`passwordSecretRef`, `passwordFile`,
 operator-generated) has anywhere to deliver the value to the game. Rather
@@ -77,20 +64,16 @@ normal SIGTERM.
 
 ## Mods
 
-The generic Mods tab is not offered — `Mods/` lives under `serverfiles/`,
-outside this template's mount, for the same reason `serverconfig.xml` is.
-7 Days to Die mods are also folders (each with a `ModInfo.xml`), not loose
-files, so the legacy single-file `mods.path`/`extensions` shape the
-previous draft used (`.dll`/`.xml`/`.unity3d`) was wrong on top of being
-unreachable.
+The generic Mods tab is not offered — `Mods/` lives on the `serverfiles`
+volume, which the Gameplane agent does not mount, the same reason
+`serverconfig.xml` is out of reach. 7 Days to Die mods are also folders (each
+with a `ModInfo.xml`), not loose files.
 
 Instead, this template exposes the image's own **first-install mod
-installer** as config fields — independent of `storage.mountPath`, so it
-still works: **Install Undead Legacy** / **Install Darkness Falls**
-(overhaul mods, mutually exclusive), **Install Alloc's Fixes**, and
+installer** as config fields: **Install Undead Legacy** / **Install Darkness
+Falls** (overhaul mods, mutually exclusive), **Install Alloc's Fixes**, and
 **Additional mod URLs** (comma-separated direct `.zip`/`.rar` links). Mods
-install before the server is considered ready, and reinstall on every
-restart since `serverfiles/` isn't persisted (same trade-off as above).
+install before the server is considered ready.
 
 ## Ports
 
@@ -108,19 +91,16 @@ Console & RCON above).
 
 ## Backups
 
-A backup of the mount now correctly captures the world (saves +
-generated-world data) — the previous mount captured nothing. It does
-**not** capture `serverconfig.xml`, `Mods/`, or the server install;
-restoring onto a fresh pod recovers the world and re-installs the server
-around it (slow, automatic, not destructive).
+A backup captures the world-saves volume (saves + generated-world data). It
+does **not** capture the `serverfiles` volume (`serverconfig.xml`, `Mods/`,
+the server install).
 
 ## Known limitations
 
 - No wizard-configurable server settings (name, max players, difficulty,
-  PVP, day length, ...) — see Storage above. Set them by connecting to
-  the running server's `serverfiles/serverconfig.xml` directly (Files tab
-  won't help — that path isn't on the mounted volume) or accept the
-  image's defaults.
+  PVP, day length, ...) — see Storage above. `serverconfig.xml` persists in
+  `serverfiles/`, but the Files tab only reaches the world-saves volume, so
+  edit it another way (for example `kubectl exec`).
 - No RCON console, no player moderation/backup-quiesce capabilities.
 - The previous draft's `consoleMode: pty` is **not** carried into this
   template — `consoleMode` is left unset, which now resolves to `"none"`

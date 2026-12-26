@@ -49,14 +49,14 @@ Declared ports under `spec.ports`:
 - **Console Mode**: `rcon`
 - **Authentication**: Password supplied via `spec.rcon.passwordEnv: RCON_PASSWORD`.
 - **Listen Address**: The image's script passes `-ip <pod IP>`, which limits RCON to that address. The template's startup command removes the option, so the agent reaches RCON on `127.0.0.1`, and sets `SERVER_IP=127.0.0.1` for the script's own shutdown call.
-- **Command Support**: Standard Project Zomboid RCON commands (`servermsg`, `save`, `quit`, `players`, `kick`, `ban`, `gunshot`, `startrain`, `stoprain`, `startstorm`).
+- **Command Support**: Standard Project Zomboid RCON commands (`servermsg`, `save`, `quit`, `players`, `kickuser`, `banuser`, `gunshot`, `startrain`, `stoprain`, `startstorm`).
 
 ---
 
 ## 6. Modding & Workshop Integration
 
 - **Modding Framework**: Steam Workshop items configured via environment variables.
-- **Mod Directory Path**: Native game-level synchronization using `MOD_IDS` and `WORKSHOP_IDS`.
+- **Mod Directory Path**: Native game-level synchronization using `MOD_IDS` and `MOD_NAMES`.
 - **Workshop Synchronization**: Handled natively by the dedicated server at launch via SteamCMD.
 
 ---
