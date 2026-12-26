@@ -21,10 +21,11 @@ Valve's matchmaking/server-browser network. Generate one at
 
 ## Console & RCON
 
-RCON is classic Source RCON on TCP 27015 (the game port, as a separate TCP
-listener). The operator generates a password and injects it as `CS2_RCONPW`
-— the Console tab, Broadcast action, and Stop button all use it (no
-`consoleMode` override — it defaults to `rcon` since RCON is configured).
+The Console tab and graceful stop use Source RCON on TCP 27015, a
+separate listener on the game port. The operator generates the password
+and injects it as `CS2_RCONPW`. The console mode defaults to `rcon`.
+Broadcast requires its own reviewed permission. The match permissions
+below cover only pause and resume.
 
 `quit` runs before the pod is scaled down, exiting immediately. CS2 keeps
 no persistent world state, so there's nothing to save — using
@@ -39,11 +40,15 @@ For CS2 1.3.0, upgrade the GameTemplate CRD and operator to Gameplane
 administrator reviews the template declarations. Installation alone
 grants no access.
 
+Review who will gain access before approving. Approval grants the
+`pause-match` and `unpause-match` actions to holders of the server
+Administrator role on matching servers. Power User requires separate
+activation of the recommendation.
+
 Assign **Match referee** on a server to let a person see its status,
 pause the match and resume it. The role grants no raw console access.
-The same two actions are proposed for Administrator and offered as
-an optional recommendation for Power User. Review the affected
-people before enabling either. A Block on a command still wins.
+Each button requires the matching reviewed `actions.run` permission.
+A Block on either action still applies.
 
 ## Mods (Metamod / CounterStrikeSharp)
 
