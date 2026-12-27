@@ -16,7 +16,7 @@ In the Gameplane v0.7 beta, full console access (`server.view`, `console.send` a
 
 The native `AdminKick` shortcut remains console-only. Check the target in the game before acting because this command skips the live roster check.
 
-For narrower access, a primary panel administrator can publish eligible actions individually in **GameTemplate proposals**. Assign each reviewed permission to a custom role or server member with `server.view` and its prerequisites.
+For narrower access, a primary panel administrator can publish eligible actions individually in **Users → Server Role Library → Game Template Roles**. Assign each reviewed permission to a custom role or server member with `server.view` and its prerequisites.
 
 Gameplay is match-based, and server shutdown does not require a pre-shutdown save command.
 

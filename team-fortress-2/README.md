@@ -20,7 +20,7 @@ In the Gameplane v0.7 beta, full console access (`server.view`, `console.send` a
 
 For narrower access, only the exact `broadcast` definition has a bundled review. Grant `server.view` and `actions.run` for that definition to allow broadcasts without granting console access, map changes or round restarts.
 
-A primary panel administrator can review and publish other eligible actions individually in **GameTemplate proposals**. Assign each published permission separately to a custom role or server member.
+A primary panel administrator can review and publish other eligible actions individually in **Users → Server Role Library → Game Template Roles**. Assign each published permission separately to a custom role or server member.
 
 The server stops cleanly by issuing the `quit` command before container shutdown.
 

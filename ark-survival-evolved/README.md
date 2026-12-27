@@ -18,7 +18,7 @@ In the Gameplane v0.7 beta, full console access (`server.view`, `console.send` a
 
 The native `KickPlayer` shortcut remains console-only. Check the target in the game before acting because this command skips the live roster check.
 
-To share **Save World** alone, a primary panel administrator can review and publish `quick:save-world` in **GameTemplate proposals**. It runs `SaveWorld`. Assign the published permission to a custom role or server member with `server.view`.
+To share **Save World** alone, a primary panel administrator can review and publish `quick:save-world` in **Users → Server Role Library → Game Template Roles**. It runs `SaveWorld`. Assign the published permission to a custom role or server member with `server.view`.
 
 The server stops cleanly by issuing `SaveWorld` and `DoExit` prior to container termination.
 

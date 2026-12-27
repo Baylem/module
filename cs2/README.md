@@ -57,7 +57,7 @@ Delegating Broadcast requires a separate reviewed grant.
 
 Approving the declared permissions does not publish additional quick
 actions. A primary panel administrator can review `quick:restart-round`
-in **GameTemplate proposals** and publish it individually. The command
+in **Users → Server Role Library → Game Template Roles** and publish it individually. The command
 `mp_restartgame {{.Params.seconds}}` restarts the round after the specified
 number of seconds. It defaults to one second.
 

@@ -49,7 +49,7 @@ In the Gameplane v0.7 beta, full console access (`server.view`,
 this module. Blocks still apply.
 
 For narrower access, a primary panel administrator can publish eligible
-actions individually in **GameTemplate proposals**. Assign the reviewed
+actions individually in **Users → Server Role Library → Game Template Roles**. Assign the reviewed
 permission to a custom role or server member with `server.view` and any
 required permissions.
 
