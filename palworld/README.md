@@ -46,8 +46,12 @@ in-game admin commands, or the REST API directly, for kick/ban.
 In the Gameplane v0.7 beta, full console access (`server.view`,
 `console.send` and `logs.live`) lets you run **Broadcast message**,
 **Save world** and **Announce restart** on a verified installation of
-this module. Blocks still apply. For narrower access, review and grant
-the exact action and its required permissions.
+this module. Blocks still apply.
+
+For narrower access, a primary panel administrator can publish eligible
+actions individually in **GameTemplate proposals**. Assign the reviewed
+permission to a custom role or server member with `server.view` and any
+required permissions.
 
 Use the server's **Restart** control when authorized. The graceful stop
 sequence above runs independently of quick actions.

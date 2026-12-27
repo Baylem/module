@@ -53,6 +53,18 @@ pause the match and resume it. The role grants `server.view` and the
 two reviewed `actions.run` permissions. It gives no raw console access.
 Delegating Broadcast requires a separate reviewed grant.
 
+## Delegate a round restart
+
+Approving the declared permissions does not publish additional quick
+actions. A primary panel administrator can review `quick:restart-round`
+in **GameTemplate proposals** and publish it individually. The command
+`mp_restartgame {{.Params.seconds}}` restarts the round after the specified
+number of seconds. It defaults to one second.
+
+Assign the published permission to a custom role or server member with
+`server.view`. Pause and resume use the module's explicit permissions and
+do not appear again as quick action suggestions.
+
 ## Mods (Metamod / CounterStrikeSharp)
 
 The Mods tab manages plugin binaries in `game/csgo/addons`:
