@@ -53,6 +53,14 @@ pause the match and resume it. The role grants `server.view` and the
 two reviewed `actions.run` permissions. It gives no raw console access.
 Delegating Broadcast requires a separate reviewed grant.
 
+**Upgrading an earlier beta installation.** If you assigned
+`quick:pause-match` or `quick:unpause-match`, check which servers now
+use CS2 1.3.0. On those servers, review `pause` and `resume` in
+**Users → Server Role Library → Game Template Roles**. The earlier
+selections do not carry over. Update custom roles and direct memberships
+that still need these permissions. Check each person's effective access,
+including any Blocks, before and after the change.
+
 ## Delegate a round restart
 
 Approving the declared permissions does not publish additional quick

@@ -52,6 +52,7 @@ Declared ports under `spec.ports`:
 - **Match referee** (`match-referee`) combines `server.view` with `actions.run` limited to `pause-match` and `unpause-match`. Approval adds pause and resume to the server Administrator role. The Power User recommendation needs separate activation. The referee role needs an assignment.
 - **Full console access** (`server.view`, `console.send` and `logs.live`) independently permits all valid quick actions from the verified installed module in the Gameplane v0.7 beta. Explicit Blocks still apply.
 - **Individual delegation** offers eligible additional actions such as `quick:restart-round` separately from the declared permissions. It uses `actions.run` with `actionId: restart-round`. Publishing it gives no access until assignment. Explicit `pause` and `resume` permissions take precedence over suggestions for those buttons.
+- **Earlier beta assignments** of `quick:pause-match` and `quick:unpause-match` cannot authorize `pause` and `resume`. Review the new IDs and update affected custom roles or memberships when a server moves to this template.
 
 ---
 
