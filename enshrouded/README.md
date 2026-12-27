@@ -10,7 +10,7 @@ kubectl apply -f modules/enshrouded/template.yaml
 
 ## Console
 
-Enshrouded has no remote admin console or RCON. Server administration is limited to editing configuration files and restarting the server. The **Console** tab shows container output for logging purposes.
+Enshrouded has no remote admin console or RCON. Server administration is limited to editing configuration files and restarting the server. There is no Console tab; container output is in the **Logs** tab.
 
 ## Ports
 

@@ -13,7 +13,7 @@
 
 - **Base Image**: `ghcr.io/gameplanepanel/gameplane/squad:latest`. Pinned by digest in `template.yaml`.
 - **Architecture**: `linux/amd64`
-- **Image Source**: Built from `images/games/squad/` in the main Gameplane repository on the shared SteamCMD base.
+- **Image Source**: Built from `containers/games/squad/` in the main Gameplane repository on the shared SteamCMD base.
 - **Runtime Model**: SteamCMD Linux dedicated server (`SquadServer.sh`).
 - **User & Execution Context**: UID 10000, GID 10000, working directory `/data`.
 

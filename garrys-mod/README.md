@@ -35,7 +35,7 @@ pod restart for vanilla sandbox play.
 ## Console & RCON — intentionally disabled
 
 This template ships with `rcon: { protocol: none }` and no `consoleMode`
-(so the Console tab reports "no live console"). This isn't a placeholder —
+(so the Console tab is hidden). This isn't a placeholder —
 it's the correct state given what's verified about this image:
 
 - Source dedicated servers take `rcon_password` two ways: an
@@ -50,13 +50,6 @@ it's the correct state given what's verified about this image:
   dedicated RCON-password env var — its documented env list is
   `PRODUCTION`/`NAME`/`MAXPLAYERS`/`GAMEMODE`/`MAP`/`PORT`/`GSLT`/`ARGS`/
   `AUTOUPDATE`/`PUID`/`PGID`. Nothing RCON-shaped.
-- Separately (and moot given the above): the agent's RCON dial port is
-  still hardcoded to 25575 (`agent/cmd/main.go`'s `--rcon-port` default);
-  the operator does not pass `--rcon-port` from `GameTemplate.spec.rcon.
-  port` anywhere in `buildAgentContainer`
-  (`operator/internal/controller/gameserver_controller.go`). So even a
-  correctly-authenticated RCON session couldn't dial the canonical 27015
-  port today.
 
 PTY console (attach to container stdin/stdout) was also considered —
 srcds genuinely is the container's foreground process on this image, so

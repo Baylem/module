@@ -34,14 +34,14 @@ into `BE_PASSWORD`, and `BE_IP` pins the listener to loopback — the agent
 sidecar shares the pod's network namespace and reaches it there, while an
 RCon port that isn't on a public interface can't be brute-forced.
 
-In the Gameplane v0.7 beta, full console access (`server.view`,
-`console.send` and `logs.live`) lets you run this verified module's
-`broadcast`, `kick-player`, `lock-server` and `unlock-server` quick
-actions. Blocks still apply.
+The **Players** tab omits Kick and Ban because a display name cannot
+identify a BattlEye connection. In the Gameplane v0.7 beta, full console
+access (`server.view`, `console.send` and `logs.live`) lets you run
+**Broadcast message**, **Kick player**, **Lock server** and **Unlock
+server** as quick actions on a verified installation. Blocks still apply.
 
-Check the player's current **BattlEye number** before using `kick-player`.
-The console action sends that number without a live roster check. A
-display name alone cannot identify the connection to kick.
+Check the player's current **BattlEye number** before using **Kick player**.
+The console shortcut sends that number without a live roster check.
 
 **No lifecycle stop sequence.** DayZ persists continuously rather than on a
 save command, so a SIGTERM isn't the data-loss risk it is for Minecraft or
@@ -50,9 +50,10 @@ a lie. Consider a generous `stopGracePeriodSeconds` on the GameServer.
 
 ## Mods
 
-**Workshop mod IDs** is a plain config field (comma-separated Steam
-Workshop item IDs) — DayZ mods are `-mod=` launch-parameter driven, not a
-panel-managed folder, so there is no `capabilities.mods` block.
+**Workshop mod IDs** (`MOD_LIST`, comma-separated Steam Workshop item IDs)
+is a config field. The template also declares `capabilities.mods.idList` for
+it, with the Steam Workshop registry (app ID 221100). DayZ mods are `-mod=`
+launch-parameter driven, not a panel-managed folder.
 
 **Mods require a one-time interactive Steam login.** The base dedicated
 server installs anonymously (no Steam account needed) — but Workshop

@@ -71,7 +71,7 @@ The Mods tab manages engine-native **`.pak` mods** in
 - **From URL** — GitHub-hosted `.pak` files (the allowlist covers
   `github.com` and release/raw CDNs).
 - **Upload** — push a locally built/downloaded `.pak` straight from the
-  browser (Gameplane ≥ the release with mod uploads).
+  browser.
 
 Server + client mod pairs generally require players to install the client
 half themselves — that's inherent to Palworld modding, not the panel.
