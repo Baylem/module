@@ -43,11 +43,14 @@ tab lists, and Gameplane only carries one value through that pipeline — so
 a kick/ban button here would target the wrong (or no) account. Use the
 in-game admin commands, or the REST API directly, for kick/ban.
 
-**Quick actions in the Gameplane v0.7 beta.** This module declares
-Broadcast message, Save world and Announce restart, but none has a
-reviewed mapping for the Actions panel. Use the server's Restart
-control when authorized. The graceful stop sequence above runs as
-part of the lifecycle independently of quick actions.
+In the Gameplane v0.7 beta, full console access (`server.view`,
+`console.send` and `logs.live`) lets you run **Broadcast message**,
+**Save world** and **Announce restart** on a verified installation of
+this module. Blocks still apply. For narrower access, review and grant
+the exact action and its required permissions.
+
+Use the server's **Restart** control when authorized. The graceful stop
+sequence above runs independently of quick actions.
 
 The Overview and Prometheus expose the dedicated server's frame rate from
 `GET /v1/api/metrics` in frames per second. An observed zero is a valid

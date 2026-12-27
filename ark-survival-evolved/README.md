@@ -12,7 +12,9 @@ kubectl apply -f modules/ark-survival-evolved/template.yaml
 
 ## Console & RCON
 
-Remote management uses standard Source RCON on port 27020 TCP. The operator generates the password and injects it as `ADMIN_PASSWORD`, which the image uses as the server admin and RCON password. Authorized console users can issue `ServerChat` (broadcast), `SaveWorld` (world flush) and `KickPlayer` (moderation). In the Gameplane v0.7 beta, quick-action buttons require separate reviewed permissions.
+Remote management uses standard Source RCON on port 27020 TCP. The operator generates the password and injects it as `ADMIN_PASSWORD`, which the image uses as the server admin and RCON password. Authorized console users can issue `ServerChat` (broadcast), `SaveWorld` (world flush) and `KickPlayer` (moderation).
+
+In the Gameplane v0.7 beta, full console access (`server.view`, `console.send` and `logs.live`) lets you run this verified module's quick actions without separate grants. Check the target in the game before using `KickPlayer`. The console action skips the live roster check. Blocks still apply.
 
 The server stops cleanly by issuing `SaveWorld` and `DoExit` prior to container termination.
 

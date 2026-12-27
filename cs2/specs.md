@@ -49,7 +49,8 @@ Declared ports under `spec.ports`:
 - **Console Mode**: `rcon`
 - **Authentication**: Password supplied via `spec.rcon.passwordEnv: CS2_RCONPW`.
 - **Command Support**: Standard Valve Source RCON console commands (e.g., `say`, `mp_restartgame`, `changelevel`, `exec`, `bot_add`, `bot_kick`).
-- **Match referee** (`match-referee`) combines `server.view` with `actions.run` limited to `pause-match` and `unpause-match`. Approval applies the two command additions to Administrator. The Power User recommendation needs a separate decision. The referee role needs an assignment.
+- **Match referee** (`match-referee`) combines `server.view` with `actions.run` limited to `pause-match` and `unpause-match`. Approval adds pause and resume to the server Administrator role. The Power User recommendation needs separate activation. The referee role needs an assignment.
+- **Full console access** (`server.view`, `console.send` and `logs.live`) independently permits all valid quick actions from the verified installed module in the Gameplane v0.7 beta. Explicit Blocks still apply.
 
 ---
 

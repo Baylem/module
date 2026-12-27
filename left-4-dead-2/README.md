@@ -10,7 +10,9 @@ kubectl apply -f modules/left-4-dead-2/template.yaml
 
 ## Console & RCON
 
-Remote management uses standard Source RCON on port 27015 TCP. The operator injects the password via `RCON_PASSWORD`. Authorized console users can issue `say` (broadcast), `changelevel` (map change) and `kick` (player kick). In the Gameplane v0.7 beta, quick-action buttons require separate reviewed permissions.
+Remote management uses standard Source RCON on port 27015 TCP. The operator injects the password via `RCON_PASSWORD`. Authorized console users can issue `say` (broadcast), `changelevel` (map change) and `kick` (player kick).
+
+In the Gameplane v0.7 beta, full console access (`server.view`, `console.send` and `logs.live`) lets you run this verified module's quick actions without separate grants. Check the target in the game before using `kick`. The console action skips the live roster check. Blocks still apply.
 
 The server stops cleanly by issuing the `quit` command before container shutdown.
 
